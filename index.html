@@ -1,277 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Protocol.Universe - global news, business, culture, sport and natural world updates."
-    />
-    <title>Protocol.Universe | The World, Documented</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="utility-bar">
-        <p><span class="live-dot"></span> Live coverage</p>
-        <p id="current-date"></p>
-        <div class="utility-actions">
-          <button type="button" id="edition-button">Global edition</button>
-          <button type="button" id="theme-button" aria-label="Toggle theme">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
-            </svg>
-          </button>
-        </div>
-      </div>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol.Universe, the last 24 hours of world news</title>
+<meta name="description" content="A newspaper that rebuilds itself every hour: world, business, markets, people, sport, nature and science headlines from the last 24 hours.">
+<meta property="og:title" content="Protocol.Universe">
+<meta property="og:description" content="The last 24 hours of world news, in one paper.">
+<meta name="theme-color" content="#efeeea">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..600&family=UnifrakturCook:wght@700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the news</a>
 
-      <div class="masthead">
-        <button class="menu-button" id="menu-button" type="button" aria-label="Open menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-        <a class="brand" href="#" aria-label="Protocol Universe home">
-          <span>Protocol</span><i>.Universe</i>
-        </a>
-        <button class="search-button" id="search-button" type="button" aria-label="Search">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="6"></circle>
-            <path d="m16 16 4 4"></path>
-          </svg>
-          <span>Search</span>
-        </button>
-      </div>
+<header class="mast">
+  <div class="folio">
+    <span id="today"></span>
+    <span id="updated"></span>
+    <span class="tools">
+      <a href="#/archive">Back issues</a>
+      <a href="#/saved">Clippings <span id="saved-count"></span></a>
+      <button type="button" id="theme">Night edition</button>
+    </span>
+  </div>
+  <div class="nameplate">
+    <div class="ear" id="ear-left"></div>
+    <a class="name" href="#/" aria-label="Protocol.Universe front page">Protocol.Universe</a>
+    <div class="ear" id="ear-right"></div>
+  </div>
+  <nav class="sections" aria-label="Sections">
+    <div id="nav"></div>
+    <form id="search" role="search">
+      <input type="search" name="q" placeholder="Search the last 24 hours" aria-label="Search the last 24 hours">
+    </form>
+  </nav>
+</header>
 
-      <nav class="main-nav" id="main-nav" aria-label="Main navigation">
-        <a class="active" href="#" data-category="Top Stories">Top stories</a>
-        <a href="#" data-category="World">World</a>
-        <a href="#" data-category="Business">Business</a>
-        <a href="#" data-category="Technology">Technology</a>
-        <a href="#" data-category="Culture">Culture</a>
-        <a href="#" data-category="Sport">Sport</a>
-        <a href="#" data-category="Science">Science & nature</a>
-        <a href="#" data-category="Stock Market">Markets</a>
-      </nav>
+<button type="button" id="fresh" hidden>A newer edition is ready. Read it</button>
+<main id="main" tabindex="-1"><p class="note">Setting the front page…</p></main>
 
-      <div class="ticker" aria-label="Breaking news ticker">
-        <strong>24H Briefing</strong>
-        <div class="ticker-window">
-          <div class="ticker-track">
-            <span>Global leaders gather for emergency climate talks</span>
-            <span>Markets close higher as energy stocks rebound</span>
-            <span>Coastal communities prepare for a major storm system</span>
-            <span>Championship finals set for an unprecedented decider</span>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main>
-      <section class="hero-section" id="top">
-        <article class="lead-story" data-category="World">
-          <a href="#" class="story-image">
-            <img
-              src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85"
-              alt="A vast green landscape beneath dramatic clouds"
-            />
-            <span class="image-tag">World</span>
-          </a>
-          <div class="lead-copy">
-            <p class="eyebrow">The global briefing</p>
-            <h1>A turning point for the planet is taking shape across the world</h1>
-            <p class="summary">
-              Nations are moving from promises to action as a new cycle of climate, energy and economic policy begins.
-            </p>
-            <p class="story-meta">18 min ago <span></span> 6 min read</p>
-          </div>
-        </article>
-
-        <aside class="briefing-panel">
-          <div class="panel-heading">
-            <p>Latest</p>
-            <button type="button" id="pause-ticker" aria-label="Pause live updates">
-              <span class="pause-bars"></span>
-            </button>
-          </div>
-          <div class="brief-list">
-            <article data-category="Business">
-              <time>09:42</time>
-              <div>
-                <span class="mini-category">Business</span>
-                <h3><a href="#">Global trade outlook improves as supply chains stabilize</a></h3>
-              </div>
-            </article>
-            <article data-category="Technology">
-              <time>09:18</time>
-              <div>
-                <span class="mini-category">Technology</span>
-                <h3><a href="#">New generation of clean-energy systems reaches trial stage</a></h3>
-              </div>
-            </article>
-            <article data-category="Culture">
-              <time>08:56</time>
-              <div>
-                <span class="mini-category">Culture</span>
-                <h3><a href="#">The artists reshaping a global conversation about identity</a></h3>
-              </div>
-            </article>
-            <article data-category="Sport">
-              <time>08:31</time>
-              <div>
-                <span class="mini-category">Sport</span>
-                <h3><a href="#">National team prepares for a final with everything at stake</a></h3>
-              </div>
-            </article>
-          </div>
-          <a class="view-all" href="#">View all updates <span>→</span></a>
-        </aside>
-      </section>
-
-      <section class="market-strip" aria-label="Market prices">
-        <div class="market-title">
-          <span class="market-pulse"></span>
-          <strong>Markets</strong>
-        </div>
-        <div class="market-items">
-          <div class="market-item"><span>S&amp;P 500</span><strong>5,892.14</strong><em class="up">+0.62%</em></div>
-          <div class="market-item"><span>NASDAQ</span><strong>18,995.31</strong><em class="up">+0.84%</em></div>
-          <div class="market-item"><span>GOLD</span><strong>2,646.20</strong><em class="down">-0.13%</em></div>
-          <div class="market-item"><span>CRYPTO</span><strong>104,280</strong><em class="up">+1.21%</em></div>
-        </div>
-      </section>
-
-      <section class="section-block" id="latest">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Across the desk</p>
-            <h2>Latest stories</h2>
-          </div>
-          <div class="section-controls" aria-label="Story navigation">
-            <button type="button" id="prev-stories" aria-label="Previous stories">←</button>
-            <button type="button" id="next-stories" aria-label="Next stories">→</button>
-          </div>
-        </div>
-        <div class="story-grid" id="story-grid">
-          <article class="story-card" data-category="Science">
-            <a href="#" class="card-image">
-              <img src="https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=900&q=85" alt="Earth viewed from space" />
-            </a>
-            <div class="card-body">
-              <p class="card-category">Science & nature</p>
-              <h3><a href="#">A rare planetary alignment draws the world's telescopes skyward</a></h3>
-              <p class="card-summary">Astronomers describe the once-in-a-generation view and what it could reveal.</p>
-              <p class="story-meta">34 min ago</p>
-            </div>
-          </article>
-          <article class="story-card" data-category="Business">
-            <a href="#" class="card-image">
-              <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=85" alt="Modern glass office buildings" />
-            </a>
-            <div class="card-body">
-              <p class="card-category">Business</p>
-              <h3><a href="#">The quiet revolution changing how the next economy gets built</a></h3>
-              <p class="card-summary">Inside the companies turning long-term resilience into rapid growth.</p>
-              <p class="story-meta">51 min ago</p>
-            </div>
-          </article>
-          <article class="story-card" data-category="Culture">
-            <a href="#" class="card-image">
-              <img src="https://images.unsplash.com/photo-1499364615650-ec38552f4f34?auto=format&fit=crop&w=900&q=85" alt="Crowd at a concert" />
-            </a>
-            <div class="card-body">
-              <p class="card-category">Culture</p>
-              <h3><a href="#">One album, a hundred cities: the tour bringing fans together</a></h3>
-              <p class="card-summary">A global live-music moment becomes a story of community and change.</p>
-              <p class="story-meta">1 hr ago</p>
-            </div>
-          </article>
-          <article class="story-card" data-category="World">
-            <a href="#" class="card-image">
-              <img src="https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=900&q=85" alt="Travelers walking through a city" />
-            </a>
-            <div class="card-body">
-              <p class="card-category">World</p>
-              <h3><a href="#">The border cities creating a new map of modern movement</a></h3>
-              <p class="card-summary">Communities at the edge are redefining how connected the world can feel.</p>
-              <p class="story-meta">2 hrs ago</p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="editors-section">
-        <div class="editors-main">
-          <div class="section-heading compact">
-            <div>
-              <p class="eyebrow">Essential reading</p>
-              <h2>Editor's pick</h2>
-            </div>
-          </div>
-          <article class="feature-story" data-category="Science">
-            <a href="#" class="feature-image">
-              <img src="https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1200&q=85" alt="Desert landscape" />
-            </a>
-            <div class="feature-copy">
-              <p class="card-category">Environment</p>
-              <h2><a href="#">The restoration projects helping wild landscapes return</a></h2>
-              <p>From rivers to forests, a global network of local teams is proving that recovery is possible.</p>
-              <p class="story-meta">The long read <span></span> 8 min</p>
-            </div>
-          </article>
-        </div>
-        <aside class="trending">
-          <p class="eyebrow">Most read</p>
-          <ol>
-            <li>
-              <span>01</span>
-              <h3><a href="#">Five charts explaining the week's dramatic market shift</a></h3>
-            </li>
-            <li>
-              <span>02</span>
-              <h3><a href="#">What a record-breaking storm means for coastal cities</a></h3>
-            </li>
-            <li>
-              <span>03</span>
-              <h3><a href="#">The public figure at the center of an unfolding debate</a></h3>
-            </li>
-            <li>
-              <span>04</span>
-              <h3><a href="#">Why this year's final could change the sport forever</a></h3>
-            </li>
-          </ol>
-        </aside>
-      </section>
-    </main>
-
-    <footer>
-      <a class="brand footer-brand" href="#"><span>Protocol</span><i>.Universe</i></a>
-      <p>The world, documented.</p>
-      <div class="footer-links">
-        <a href="#">About</a>
-        <a href="#">Contact</a>
-        <a href="#">Editorial principles</a>
-        <a href="#">Privacy</a>
-      </div>
-      <p class="copyright">© 2026 Protocol.Universe</p>
-    </footer>
-
-    <div class="search-overlay" id="search-overlay" aria-hidden="true">
-      <button type="button" class="close-search" id="close-search" aria-label="Close search">×</button>
-      <form id="search-form">
-        <label for="search-input">Search Protocol.Universe</label>
-        <div>
-          <input id="search-input" type="search" placeholder="World, markets, culture..." autocomplete="off" />
-          <button type="submit">Search</button>
-        </div>
-      </form>
-      <p id="search-status"></p>
-    </div>
-
-    <script src="script.js"></script>
-  </body>
+<footer class="imprint">
+  <p id="health"></p>
+  <p>Headlines and short extracts belong to the publishers named beside them; every headline opens the original report. Stories are grouped by software, so check the original before relying on a detail. Market prices can be delayed and are not investment advice. Earthquakes: USGS. Disaster alerts: GDACS. Volcanoes: NASA EONET.</p>
+</footer>
+<script src="script.js" defer></script>
+</body>
 </html>

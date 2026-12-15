@@ -1,0 +1,71 @@
+# One feed per line:  section | region | source | feed address
+# Sections: world business markets people sport nature science
+# Add, remove or comment out a line, then push. The next update uses it.
+
+world | India | BBC News | https://feeds.bbci.co.uk/news/world/asia/india/rss.xml
+world | Asia | BBC News | https://feeds.bbci.co.uk/news/world/asia/rss.xml
+world | Africa | BBC News | https://feeds.bbci.co.uk/news/world/africa/rss.xml
+world | Europe | BBC News | https://feeds.bbci.co.uk/news/world/europe/rss.xml
+world | Americas | BBC News | https://feeds.bbci.co.uk/news/world/latin_america/rss.xml
+world | Americas | BBC News | https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml
+world | Middle East | BBC News | https://feeds.bbci.co.uk/news/world/middle_east/rss.xml
+world | Global | Al Jazeera | https://www.aljazeera.com/xml/rss/all.xml
+world | Global | The Guardian | https://www.theguardian.com/world/rss
+world | Global | DW | https://rss.dw.com/rdf/rss-en-world
+world | Global | France 24 | https://www.france24.com/en/rss
+world | Global | NPR | https://feeds.npr.org/1004/rss.xml
+world | Global | UN News | https://news.un.org/feed/subscribe/en/news/all/rss.xml
+world | Global | CBS News | https://www.cbsnews.com/latest/rss/world
+world | India | The Hindu | https://www.thehindu.com/news/national/feeder/default.rss
+world | Global | The Hindu | https://www.thehindu.com/news/international/feeder/default.rss
+world | India | NDTV | https://feeds.feedburner.com/ndtvnews-india-news
+world | India | Times of India | https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms
+world | India | Scroll.in | https://feeds.feedburner.com/ScrollinArticles.rss
+world | Asia | The Straits Times | https://www.straitstimes.com/news/asia/rss.xml
+world | Asia | The Japan Times | https://www.japantimes.co.jp/feed/
+world | Oceania | ABC Australia | https://www.abc.net.au/news/feed/51120/rss.xml
+world | Oceania | RNZ | https://www.rnz.co.nz/rss/world.xml
+world | Africa | AllAfrica | https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf
+world | Americas | MercoPress | https://en.mercopress.com/rss/
+
+business | Global | BBC News | https://feeds.bbci.co.uk/news/business/rss.xml
+business | Global | The Guardian | https://www.theguardian.com/business/rss
+business | Global | CNBC | https://www.cnbc.com/id/10001147/device/rss/rss.html
+business | Americas | NPR | https://feeds.npr.org/1006/rss.xml
+business | India | The Economic Times | https://economictimes.indiatimes.com/news/company/rssfeeds/2143429.cms
+business | India | The Hindu | https://www.thehindu.com/business/feeder/default.rss
+business | India | Mint | https://www.livemint.com/rss/companies
+
+markets | India | The Economic Times | https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
+markets | India | Mint | https://www.livemint.com/rss/markets
+markets | Americas | MarketWatch | https://feeds.content.dowjones.io/public/rss/mw_topstories
+markets | Global | CNBC | https://www.cnbc.com/id/20910258/device/rss/rss.html
+markets | Global | Cointelegraph | https://cointelegraph.com/rss
+
+people | Global | BBC News | https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml
+people | Americas | Variety | https://variety.com/feed/
+people | Americas | The Hollywood Reporter | https://www.hollywoodreporter.com/feed/
+people | Americas | Rolling Stone | https://www.rollingstone.com/feed/
+people | Global | The Guardian | https://www.theguardian.com/culture/rss
+people | India | Times of India | https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms
+people | India | NDTV | https://feeds.feedburner.com/ndtvmovies-latest
+
+sport | Global | BBC Sport | https://feeds.bbci.co.uk/sport/rss.xml
+sport | Americas | Yahoo Sports | https://sports.yahoo.com/rss/
+sport | Global | ESPNcricinfo | https://www.espncricinfo.com/rss/content/story/feeds/0.xml
+sport | Global | The Guardian | https://www.theguardian.com/sport/rss
+sport | Europe | Sky Sports | https://www.skysports.com/rss/12040
+sport | India | The Hindu | https://www.thehindu.com/sport/feeder/default.rss
+
+nature | Global | BBC News | https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+nature | Global | The Guardian | https://www.theguardian.com/environment/rss
+nature | Global | Mongabay | https://news.mongabay.com/feed/
+nature | Global | Phys.org | https://phys.org/rss-feed/earth-news/
+nature | India | The Hindu | https://www.thehindu.com/sci-tech/energy-and-environment/feeder/default.rss
+
+science | Global | BBC News | https://feeds.bbci.co.uk/news/technology/rss.xml
+science | Americas | The Verge | https://www.theverge.com/rss/index.xml
+science | Americas | Ars Technica | https://feeds.arstechnica.com/arstechnica/index
+science | Americas | TechCrunch | https://techcrunch.com/feed/
+science | Global | NASA | https://www.nasa.gov/feed/
+sport | India | NDTV | https://feeds.feedburner.com/ndtvsports-latest
