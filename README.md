@@ -23,7 +23,7 @@ No API keys, no database and no server to run.
 | config/sources.txt | News and government feeds by country. Edit to add or remove one |
 | config/channels.txt | Official YouTube channels by country, with local-language ones |
 | config/live.txt | Live TV channels, and whether each allows its stream on other sites |
-| config/countries.json | Countries, their time zones and market symbols |
+| config/countries.json | Countries, their time zones, market symbols and place on the globe |
 | data/archive/YYYY-MM-DD.json | Every story and clip of that day (UTC), kept for good |
 | data/prices.json | Last known market prices |
 | data/live/ | Files the website reads. Rebuilt on every run, so not saved in Git |
