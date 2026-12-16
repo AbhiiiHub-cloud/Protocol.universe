@@ -2,7 +2,8 @@ name: Update the paper
 
 on:
   schedule:
-    - cron: "7 * * * *"   # every hour, at 7 minutes past (UTC)
+    # Three chances an hour, because GitHub skips some scheduled runs.
+    - cron: "11,31,51 * * * *"
   workflow_dispatch:       # the Run workflow button
   push:
     branches: [main]
@@ -29,7 +30,7 @@ jobs:
           ref: main
       - name: Test the collector
         run: python3 -m unittest discover tests
-      - name: Collect the last 24 hours
+      - name: Collect the latest news and clips
         run: python3 scripts/update_news.py
       - name: Save the edition to the repository
         run: |
@@ -55,7 +56,11 @@ jobs:
         if: steps.pages.outputs.on == 'true'
         run: |
           mkdir _site
-          cp -r index.html styles.css script.js assets data _site/
+          mkdir -p _site/data/archive
+          cp -r index.html styles.css script.js assets _site/
+          cp -r data/live _site/data/
+          cp data/archive/index.json _site/data/archive/
+          ls data/archive/20*.json | tail -n 400 | xargs -I{} cp {} _site/data/archive/
       - uses: actions/upload-pages-artifact@v5
         if: steps.pages.outputs.on == 'true'
 

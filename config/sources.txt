@@ -1,71 +1,264 @@
-# One feed per line:  section | region | source | feed address
-# Sections: world business markets people sport nature science
-# Add, remove or comment out a line, then push. The next update uses it.
+# One feed per line:  country | section | source | feed address
+# Country codes are in config/countries.json. XX means international.
+# Sections: national world business markets jobs science people sport nature gov hindi
+# gov is for official government and central bank releases only.
 
-world | India | BBC News | https://feeds.bbci.co.uk/news/world/asia/india/rss.xml
-world | Asia | BBC News | https://feeds.bbci.co.uk/news/world/asia/rss.xml
-world | Africa | BBC News | https://feeds.bbci.co.uk/news/world/africa/rss.xml
-world | Europe | BBC News | https://feeds.bbci.co.uk/news/world/europe/rss.xml
-world | Americas | BBC News | https://feeds.bbci.co.uk/news/world/latin_america/rss.xml
-world | Americas | BBC News | https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml
-world | Middle East | BBC News | https://feeds.bbci.co.uk/news/world/middle_east/rss.xml
-world | Global | Al Jazeera | https://www.aljazeera.com/xml/rss/all.xml
-world | Global | The Guardian | https://www.theguardian.com/world/rss
-world | Global | DW | https://rss.dw.com/rdf/rss-en-world
-world | Global | France 24 | https://www.france24.com/en/rss
-world | Global | NPR | https://feeds.npr.org/1004/rss.xml
-world | Global | UN News | https://news.un.org/feed/subscribe/en/news/all/rss.xml
-world | Global | CBS News | https://www.cbsnews.com/latest/rss/world
-world | India | The Hindu | https://www.thehindu.com/news/national/feeder/default.rss
-world | Global | The Hindu | https://www.thehindu.com/news/international/feeder/default.rss
-world | India | NDTV | https://feeds.feedburner.com/ndtvnews-india-news
-world | India | Times of India | https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms
-world | India | Scroll.in | https://feeds.feedburner.com/ScrollinArticles.rss
-world | Asia | The Straits Times | https://www.straitstimes.com/news/asia/rss.xml
-world | Asia | The Japan Times | https://www.japantimes.co.jp/feed/
-world | Oceania | ABC Australia | https://www.abc.net.au/news/feed/51120/rss.xml
-world | Oceania | RNZ | https://www.rnz.co.nz/rss/world.xml
-world | Africa | AllAfrica | https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf
-world | Americas | MercoPress | https://en.mercopress.com/rss/
+# International
+XX | world | BBC News | https://feeds.bbci.co.uk/news/world/rss.xml
+XX | world | BBC News | https://feeds.bbci.co.uk/news/rss.xml
+XX | world | Al Jazeera | https://www.aljazeera.com/xml/rss/all.xml
+XX | world | The Guardian | https://www.theguardian.com/world/rss
+XX | world | DW | https://rss.dw.com/rdf/rss-en-world
+XX | world | France 24 | https://www.france24.com/en/rss
+XX | world | Euronews | https://www.euronews.com/rss
+XX | world | UN News | https://news.un.org/feed/subscribe/en/news/all/rss.xml
+XX | world | CBS News | https://www.cbsnews.com/latest/rss/world
+XX | world | AllAfrica | https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf
+XX | world | MercoPress | https://en.mercopress.com/rss/
+XX | business | BBC News | https://feeds.bbci.co.uk/news/business/rss.xml
+XX | business | The Guardian | https://www.theguardian.com/business/rss
+XX | business | Euronews | https://www.euronews.com/rss?level=theme&name=business
+XX | business | DW | https://rss.dw.com/rdf/rss-en-bus
+XX | business | France 24 | https://www.france24.com/en/business-tech/rss
+XX | markets | Cointelegraph | https://cointelegraph.com/rss
+XX | science | BBC News | https://feeds.bbci.co.uk/news/technology/rss.xml
+XX | science | The Verge | https://www.theverge.com/rss/index.xml
+XX | science | Ars Technica | https://feeds.arstechnica.com/arstechnica/index
+XX | science | TechCrunch | https://techcrunch.com/feed/
+XX | science | NASA | https://www.nasa.gov/feed/
+XX | nature | BBC News | https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
+XX | nature | The Guardian | https://www.theguardian.com/environment/rss
+XX | nature | Mongabay | https://news.mongabay.com/feed/
+XX | nature | Phys.org | https://phys.org/rss-feed/earth-news/
+XX | people | BBC News | https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml
+XX | people | The Guardian | https://www.theguardian.com/culture/rss
+XX | people | Variety | https://variety.com/feed/
+XX | people | The Hollywood Reporter | https://www.hollywoodreporter.com/feed/
+XX | people | Rolling Stone | https://www.rollingstone.com/feed/
+XX | sport | BBC Sport | https://feeds.bbci.co.uk/sport/rss.xml
+XX | sport | The Guardian | https://www.theguardian.com/sport/rss
+XX | sport | Sky Sports | https://www.skysports.com/rss/12040
+XX | sport | Yahoo Sports | https://sports.yahoo.com/rss/
+XX | sport | ESPNcricinfo | https://www.espncricinfo.com/rss/content/story/feeds/0.xml
 
-business | Global | BBC News | https://feeds.bbci.co.uk/news/business/rss.xml
-business | Global | The Guardian | https://www.theguardian.com/business/rss
-business | Global | CNBC | https://www.cnbc.com/id/10001147/device/rss/rss.html
-business | Americas | NPR | https://feeds.npr.org/1006/rss.xml
-business | India | The Economic Times | https://economictimes.indiatimes.com/news/company/rssfeeds/2143429.cms
-business | India | The Hindu | https://www.thehindu.com/business/feeder/default.rss
-business | India | Mint | https://www.livemint.com/rss/companies
+# India
+IN | national | Times of India | https://timesofindia.indiatimes.com/rssfeedstopstories.cms
+IN | national | Times of India | https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms
+IN | national | NDTV | https://feeds.feedburner.com/ndtvnews-top-stories
+IN | national | NDTV | https://feeds.feedburner.com/ndtvnews-india-news
+IN | national | The Hindu | https://www.thehindu.com/news/national/feeder/default.rss
+IN | national | Hindustan Times | https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml
+IN | national | India Today | https://www.indiatoday.in/rss/home
+IN | national | News18 | https://www.news18.com/commonfeeds/v1/eng/rss/india.xml
+IN | national | ABP Live | https://news.abplive.com/home/feed
+IN | national | Scroll.in | https://feeds.feedburner.com/ScrollinArticles.rss
+IN | national | Mint | https://www.livemint.com/rss/news
+IN | world | The Hindu | https://www.thehindu.com/news/international/feeder/default.rss
+IN | business | CNBC-TV18 | https://www.cnbctv18.com/commonfeeds/v1/cne/rss/economy.xml
+IN | business | CNBC-TV18 | https://www.cnbctv18.com/commonfeeds/v1/cne/rss/business.xml
+IN | business | The Economic Times | https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms
+IN | business | The Economic Times | https://economictimes.indiatimes.com/news/economy/foreign-trade/rssfeeds/1200949414.cms
+IN | business | The Economic Times | https://economictimes.indiatimes.com/news/economy/policy/rssfeeds/1106944246.cms
+IN | business | The Economic Times | https://economictimes.indiatimes.com/news/company/rssfeeds/2143429.cms
+IN | business | Mint | https://www.livemint.com/rss/economy
+IN | business | Mint | https://www.livemint.com/rss/companies
+IN | business | BusinessLine | https://www.thehindubusinessline.com/feeder/default.rss
+IN | business | The Hindu | https://www.thehindu.com/business/feeder/default.rss
+IN | business | Hindustan Times | https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml
+IN | business | Times of India | https://timesofindia.indiatimes.com/rssfeeds/1898055.cms
+IN | business | News18 | https://www.news18.com/commonfeeds/v1/eng/rss/business.xml
+IN | business | Business Today | https://www.businesstoday.in/rssfeeds/?id=home
+IN | business | YourStory | https://yourstory.com/feed
+IN | business | Inc42 | https://inc42.com/feed/
+IN | markets | The Economic Times | https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
+IN | markets | Mint | https://www.livemint.com/rss/markets
+IN | jobs | ETHRWorld | https://hr.economictimes.indiatimes.com/rss/topstories
+IN | jobs | The Economic Times | https://economictimes.indiatimes.com/jobs/rssfeeds/107115.cms
+IN | business | The Economic Times | https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms
+IN | science | The Economic Times | https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms
+IN | people | Times of India | https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms
+IN | people | NDTV | https://feeds.feedburner.com/ndtvmovies-latest
+IN | sport | The Hindu | https://www.thehindu.com/sport/feeder/default.rss
+IN | sport | NDTV | https://feeds.feedburner.com/ndtvsports-latest
+IN | nature | The Hindu | https://www.thehindu.com/sci-tech/energy-and-environment/feeder/default.rss
+IN | hindi | Aaj Tak | https://www.aajtak.in/rssfeeds/?id=home
+IN | gov | Reserve Bank of India | https://rbi.org.in/pressreleases_rss.xml
+IN | gov | Reserve Bank of India | https://www.rbi.org.in/notifications_rss.xml
+IN | gov | SEBI | https://www.sebi.gov.in/sebirss.xml
+IN | gov | MyGov India | https://www.mygov.in/rss.xml
 
-markets | India | The Economic Times | https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
-markets | India | Mint | https://www.livemint.com/rss/markets
-markets | Americas | MarketWatch | https://feeds.content.dowjones.io/public/rss/mw_topstories
-markets | Global | CNBC | https://www.cnbc.com/id/20910258/device/rss/rss.html
-markets | Global | Cointelegraph | https://cointelegraph.com/rss
+# United States
+US | national | NBC News | https://feeds.nbcnews.com/nbcnews/public/news
+US | national | ABC News | https://abcnews.go.com/abcnews/topstories
+US | national | ABC News | https://abcnews.go.com/abcnews/usheadlines
+US | national | CBS News | https://www.cbsnews.com/latest/rss/us
+US | national | Fox News | https://moxie.foxnews.com/google-publisher/latest.xml
+US | national | The New York Times | https://rss.nytimes.com/services/xml/rss/nyt/US.xml
+US | national | NPR | https://feeds.npr.org/1001/rss.xml
+US | national | Politico | https://rss.politico.com/politics-news.xml
+US | business | CNBC | https://www.cnbc.com/id/100003114/device/rss/rss.html
+US | business | CNBC | https://www.cnbc.com/id/10001147/device/rss/rss.html
+US | business | CNBC | https://www.cnbc.com/id/20910258/device/rss/rss.html
+US | business | Fox Business | https://moxie.foxbusiness.com/google-publisher/latest.xml
+US | business | The New York Times | https://rss.nytimes.com/services/xml/rss/nyt/Business.xml
+US | business | The Wall Street Journal | https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
+US | business | NPR | https://feeds.npr.org/1006/rss.xml
+US | markets | MarketWatch | https://feeds.content.dowjones.io/public/rss/mw_topstories
+US | jobs | HR Dive | https://www.hrdive.com/feeds/news/
+US | gov | The White House | https://www.whitehouse.gov/news/feed/
+US | gov | Federal Reserve | https://www.federalreserve.gov/feeds/press_all.xml
+US | gov | SEC | https://www.sec.gov/news/pressreleases.rss
+US | gov | Department of Justice | https://www.justice.gov/news/rss
+US | gov | Department of Labor | https://www.dol.gov/rss/releases.xml
+US | gov | US Trade Representative | https://ustr.gov/rss.xml
 
-people | Global | BBC News | https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml
-people | Americas | Variety | https://variety.com/feed/
-people | Americas | The Hollywood Reporter | https://www.hollywoodreporter.com/feed/
-people | Americas | Rolling Stone | https://www.rollingstone.com/feed/
-people | Global | The Guardian | https://www.theguardian.com/culture/rss
-people | India | Times of India | https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms
-people | India | NDTV | https://feeds.feedburner.com/ndtvmovies-latest
+# United Kingdom
+GB | national | BBC News | https://feeds.bbci.co.uk/news/uk/rss.xml
+GB | national | The Guardian | https://www.theguardian.com/uk-news/rss
+GB | national | Sky News | https://feeds.skynews.com/feeds/rss/uk.xml
+GB | national | The Independent | https://www.independent.co.uk/news/uk/rss
+GB | business | Sky News | https://feeds.skynews.com/feeds/rss/business.xml
+GB | business | City AM | https://www.cityam.com/feed/
+GB | jobs | The Guardian | https://www.theguardian.com/money/work-and-careers/rss
+GB | gov | GOV.UK | https://www.gov.uk/search/news-and-communications.atom
+GB | gov | Prime Minister's Office | https://www.gov.uk/government/organisations/prime-ministers-office-10-downing-street.atom
+GB | gov | HM Treasury | https://www.gov.uk/government/organisations/hm-treasury.atom
+GB | gov | Business and Trade | https://www.gov.uk/government/organisations/department-for-business-and-trade.atom
+GB | gov | Bank of England | https://www.bankofengland.co.uk/rss/news
 
-sport | Global | BBC Sport | https://feeds.bbci.co.uk/sport/rss.xml
-sport | Americas | Yahoo Sports | https://sports.yahoo.com/rss/
-sport | Global | ESPNcricinfo | https://www.espncricinfo.com/rss/content/story/feeds/0.xml
-sport | Global | The Guardian | https://www.theguardian.com/sport/rss
-sport | Europe | Sky Sports | https://www.skysports.com/rss/12040
-sport | India | The Hindu | https://www.thehindu.com/sport/feeder/default.rss
+# United Arab Emirates
+AE | national | Khaleej Times | https://www.khaleejtimes.com/api/v1/collections/uae.rss
+AE | national | Khaleej Times | https://www.khaleejtimes.com/stories.rss
+AE | national | Gulf News | https://gulfnews.com/stories.rss
+AE | national | The National | https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml
+AE | business | Khaleej Times | https://www.khaleejtimes.com/api/v1/collections/business.rss
 
-nature | Global | BBC News | https://feeds.bbci.co.uk/news/science_and_environment/rss.xml
-nature | Global | The Guardian | https://www.theguardian.com/environment/rss
-nature | Global | Mongabay | https://news.mongabay.com/feed/
-nature | Global | Phys.org | https://phys.org/rss-feed/earth-news/
-nature | India | The Hindu | https://www.thehindu.com/sci-tech/energy-and-environment/feeder/default.rss
+# Canada
+CA | national | Global News | https://globalnews.ca/feed/
+CA | national | The Globe and Mail | https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/
+CA | national | CTV News | https://www.ctvnews.ca/arc/outboundfeeds/rss/?outputType=xml
+CA | business | The Globe and Mail | https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/business/
+CA | business | Global News | https://globalnews.ca/money/feed/
+CA | business | BetaKit | https://betakit.com/feed/
+CA | gov | Government of Canada | https://api.io.canada.ca/io-server/gc/news/en/v2?sort=publishedDate&orderBy=desc&pick=50&format=atom
+CA | gov | Bank of Canada | https://www.bankofcanada.ca/content_type/press-releases/feed/
 
-science | Global | BBC News | https://feeds.bbci.co.uk/news/technology/rss.xml
-science | Americas | The Verge | https://www.theverge.com/rss/index.xml
-science | Americas | Ars Technica | https://feeds.arstechnica.com/arstechnica/index
-science | Americas | TechCrunch | https://techcrunch.com/feed/
-science | Global | NASA | https://www.nasa.gov/feed/
-sport | India | NDTV | https://feeds.feedburner.com/ndtvsports-latest
+# Australia
+AU | national | ABC Australia | https://www.abc.net.au/news/feed/51120/rss.xml
+AU | national | The Sydney Morning Herald | https://www.smh.com.au/rss/feed.xml
+AU | national | The Guardian | https://www.theguardian.com/australia-news/rss
+AU | business | ABC Australia | https://www.abc.net.au/news/feed/51892/rss.xml
+AU | business | The Sydney Morning Herald | https://www.smh.com.au/rss/business.xml
+AU | gov | Reserve Bank of Australia | https://www.rba.gov.au/rss/rss-cb-media-releases.xml
+AU | gov | Reserve Bank of Australia | https://www.rba.gov.au/rss/rss-cb-speeches.xml
+
+# Singapore
+SG | national | CNA | https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=10416
+SG | national | The Straits Times | https://www.straitstimes.com/news/singapore/rss.xml
+SG | world | The Straits Times | https://www.straitstimes.com/news/asia/rss.xml
+SG | business | CNA | https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936
+SG | business | The Straits Times | https://www.straitstimes.com/news/business/rss.xml
+SG | business | The Business Times | https://www.businesstimes.com.sg/rss/top-stories
+SG | business | The Business Times | https://www.businesstimes.com.sg/rss/singapore
+
+# Germany
+DE | national | DW | https://rss.dw.com/rdf/rss-en-ger
+DE | national | The Local Germany | https://feeds.thelocal.com/rss/de
+DE | national | Der Spiegel | https://www.spiegel.de/international/index.rss
+DE | gov | European Commission | https://ec.europa.eu/commission/presscorner/api/rss?language=en
+DE | gov | European Central Bank | https://www.ecb.europa.eu/rss/press.html
+
+# France
+FR | national | Le Monde | https://www.lemonde.fr/en/rss/une.xml
+FR | national | RFI | https://www.rfi.fr/en/france/rss
+FR | national | The Local France | https://feeds.thelocal.com/rss/fr
+FR | world | France 24 | https://www.france24.com/en/europe/rss
+FR | business | Le Monde | https://www.lemonde.fr/en/economy/rss_full.xml
+FR | gov | Council of the EU | https://www.consilium.europa.eu/en/rss/pressreleases.ashx
+FR | gov | European Parliament | https://www.europarl.europa.eu/rss/doc/press-releases/en.xml
+
+# Japan
+JP | national | The Japan Times | https://www.japantimes.co.jp/feed/
+JP | national | Japan Today | https://japantoday.com/feed
+JP | national | The Mainichi | https://mainichi.jp/rss/etc/english_latest.rss
+JP | gov | Bank of Japan | https://www.boj.or.jp/en/rss/whatsnew.xml
+JP | gov | Financial Services Agency | https://www.fsa.go.jp/fsaEnNewsList_rss2.xml
+
+# China and Hong Kong
+CN | national | South China Morning Post | https://www.scmp.com/rss/4/feed
+CN | national | South China Morning Post | https://www.scmp.com/rss/2/feed
+CN | national | BBC News | https://feeds.bbci.co.uk/news/world/asia/china/rss.xml
+CN | national | CGTN (state media) | https://www.cgtn.com/subscribe/rss/section/china.xml
+CN | business | South China Morning Post | https://www.scmp.com/rss/92/feed
+
+# South Korea
+KR | national | Yonhap | https://en.yna.co.kr/RSS/news.xml
+KR | national | The Korea Herald | https://www.koreaherald.com/rss/newsAll
+KR | national | The Korea Times | https://www.koreatimes.co.kr/www/rss/nation.xml
+KR | gov | Bank of Korea | https://www.bok.or.kr/eng/bbs/E0000634/news.rss
+
+# Malaysia
+MY | national | Malay Mail | https://www.malaymail.com/feed/rss/malaysia
+MY | national | New Straits Times | https://www.nst.com.my/feed
+MY | business | Malay Mail | https://www.malaymail.com/feed/rss/money
+
+# Philippines
+PH | national | Rappler | https://www.rappler.com/feed/
+PH | national | GMA News | https://data.gmanetwork.com/gno/rss/news/feed.xml
+PH | national | Inquirer | https://www.inquirer.net/fullfeed
+PH | national | The Philippine Star | https://www.philstar.com/rss/headlines
+PH | business | Inquirer | https://business.inquirer.net/feed
+
+# New Zealand
+NZ | national | RNZ | https://www.rnz.co.nz/rss/national.xml
+NZ | national | Stuff | https://www.stuff.co.nz/rss
+NZ | business | RNZ | https://www.rnz.co.nz/rss/business.xml
+NZ | gov | New Zealand Government | https://www.beehive.govt.nz/rss.xml
+
+# Ireland
+IE | national | RTE | https://www.rte.ie/feeds/rss/?index=/news/
+IE | national | The Irish Times | https://www.irishtimes.com/arc/outboundfeeds/feed-irish-news/?from=0&size=20
+IE | national | The Journal | https://www.thejournal.ie/feed/
+IE | gov | Central Bank of Ireland | https://www.centralbank.ie/feeds/news-media-feed
+
+# South Africa
+ZA | national | Daily Maverick | https://www.dailymaverick.co.za/dmrss/
+ZA | national | IOL | https://www.iol.co.za/rss
+ZA | national | The South African | https://www.thesouthafrican.com/feed/
+ZA | business | Moneyweb | https://www.moneyweb.co.za/feed/
+ZA | gov | SA Government News | https://www.sanews.gov.za/south-africa-news-stories.xml
+ZA | gov | South African Government | https://www.gov.za/rss.xml
+
+# Nigeria
+NG | national | Punch | https://punchng.com/feed/
+NG | national | Premium Times | https://www.premiumtimesng.com/feed
+NG | national | Vanguard | https://www.vanguardngr.com/feed/
+NG | business | Nairametrics | https://nairametrics.com/feed/
+NG | gov | State House | https://statehouse.gov.ng/feed/
+NG | gov | Ministry of Information | https://fmino.gov.ng/feed/
+
+# Kenya
+KE | national | Nation | https://nation.africa/kenya/rss.xml
+KE | national | Capital FM | https://www.capitalfm.co.ke/news/feed/
+KE | national | The Standard | https://www.standardmedia.co.ke/rss/headlines.php
+KE | gov | Kenya News Agency | https://www.kenyanews.go.ke/feed/
+KE | gov | Central Bank of Kenya | https://www.centralbank.go.ke/feed/
+
+# Pakistan
+PK | national | Dawn | https://www.dawn.com/feeds/home
+PK | national | The Express Tribune | https://tribune.com.pk/feed/home
+PK | business | Business Recorder | https://www.brecorder.com/feeds/latest-news
+PK | gov | APP (state agency) | https://www.app.com.pk/feed/
+
+# Bangladesh
+BD | national | The Business Standard | https://www.tbsnews.net/top-news/rss.xml
+BD | national | Prothom Alo | https://en.prothomalo.com/feed/
+
+# Brazil
+BR | national | Agencia Brasil | https://agenciabrasil.ebc.com.br/en/rss/ultimasnoticias/feed.xml
+BR | national | The Rio Times | https://www.riotimesonline.com/feed/
+BR | national | MercoPress | https://en.mercopress.com/rss/brazil
+
+# Saudi Arabia
+SA | national | Saudi Gazette | https://saudigazette.com.sa/rssFeed/74
+SA | business | Saudi Gazette | https://saudigazette.com.sa/rssFeed/73

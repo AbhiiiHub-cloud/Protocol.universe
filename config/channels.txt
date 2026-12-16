@@ -1,0 +1,69 @@
+# Official YouTube channels:  country | section | channel name | channel id
+IN | national | NDTV | UCZFMm1mMw0F81Z37aaEzTUA
+IN | national | India Today | UCYPvAwZP8pZhSMW8qs7cVCw
+IN | national | Republic World | UCwqusr8YDwM-3mEYTDeJHzw
+IN | national | Times of India | UCckHqySbfy5FcPP6MD_S-Yg
+IN | national | Times Now | UC6RJ7-PaXg6TIH2BzZfTV7w
+IN | national | CNN-News18 | UCef1-8eOpJgud7szVPlZQAQ
+IN | hindi | Aaj Tak | UCt4t-jeY85JegMlZ-E5UWtA
+IN | hindi | ABP News | UCRWFSbif-RFENbBrSiez1DA
+IN | business | CNBC-TV18 | UCmRbHAgG2k2vDUvb3xsEunQ
+IN | business | ET Now | UCI_mwTKUhicNzFrhm33MzBQ
+IN | business | Moneycontrol | UChftTVI0QJmyXkajQYt2tiQ
+IN | gov | PIB India | UCGn6a5SI8SNlj7WylmPD6GQ
+IN | gov | PMO India | UCDS9hpqUEXsXUIcf0qDcBIA
+US | national | CNN | UCupvZG-5ko_eiXAupbDfxWw
+US | national | NBC News | UCeY0bbntWzzVIaj2z3QigXg
+US | national | ABC News | UCBi2mrWuNuyYy4gbM6fU18Q
+US | national | CBS News | UC8p1vwvWtl6T73JiExfWs1g
+US | national | Fox News | UCXIJgqnII2ZOINSWNOGFThA
+US | business | CNBC | UCvJJ_dzjViJCoLf5uKUTwoA
+US | business | Bloomberg Television | UCIALMKvObZNtJ6AmdCLP7Lg
+US | business | The Wall Street Journal | UCK7tptUDHh-RYDsdxO1-5QQ
+US | business | Yahoo Finance | UCEAZeUIeJs0IjQiqTCdVSIg
+US | business | Fox Business | UCCXoCcu9Rp7NPbTzIvogpZg
+US | gov | The White House | UCYxRlFDqcWM4y7FfpiAN3KQ
+US | gov | US State Department | UC6ZhpmNnLxlOYipqh8wbM3A
+US | gov | Federal Reserve | UCAzhpt9DmG6PnHXjmJTvRGQ
+GB | national | BBC News | UC16niRr50-MSBwiO3YDb3RA
+GB | national | Sky News | UCoMdktPbSTixAyNGwb-UYkQ
+GB | national | ITV News | UCFQgi22Ht00CpaOQLtvZx2A
+GB | national | Guardian News | UCIRYBXDze5krPDzAEOxFGVA
+GB | gov | 10 Downing Street | UC8o7mIMg3mmO9-dx3e2iFgw
+AE | national | Khaleej Times | UCaeG9NIqdx-xcZGt7ETfkpA
+AE | national | The National | UC6V13T-dU0k5ixFo6lgOpHg
+CA | national | CBC News | UCuFFtHWoLl5fauMMD5Ww2jA
+CA | national | Global News | UChLtXXpo4Ge1ReTEboVvTDg
+CA | national | CTV News | UCi7Zk9baY1tvdlgxIML8MXg
+CA | gov | CPAC (Parliament) | UCFZSV_So_OaXgXVzgu58tJQ
+AU | national | ABC News Australia | UCVgO39Bk5sMo66-6o6Spn6Q
+AU | national | 7NEWS Australia | UC5T7D-Dh1eDGtsAFCuwv_Sw
+AU | national | 9 News Australia | UCIYLOcEUX6TbBo7HQVF2PKA
+SG | national | CNA | UC83jt4dlz1Gjl58fzQrrKZg
+SG | national | The Straits Times | UC4p_I9eiRewn2KoU-nawrDg
+DE | national | DW News | UCknLrEdhRCp1aegoMqRaCZg
+DE | gov | European Commission | UCMPaviJxybo1RTdzvYcU91A
+FR | national | FRANCE 24 English | UCQfwfsi5VrQ8yKZ-UWmAEFg
+JP | national | NHK WORLD-JAPAN | UCSPEjw8F2nQDtmUKPFNF7_A
+JP | national | The Japan Times | UCo_QfGG3FlWVh3Z0AoxuwBA
+CN | national | South China Morning Post | UC4SUWizzKc1tptprBkWjX2Q
+CN | national | CGTN (state media) | UCgrNz-aDmcr2uuto8_DL2jg
+KR | national | KBS WORLD News | UCO-BnpYUlovos0AWqcRJRvA
+MY | national | The Star | UCpWvshQVx1d7BqCsPnVuNIw
+PH | national | Rappler | UCdnZdQxYXnbN4uWJg96oGxw
+PH | national | ANC 24/7 | UCvi6hEzLM-Z_unKPSuuzKvg
+NZ | national | 1News | UCxPAYgO8OpFev3PUTKbsxNw
+IE | national | RTE News | UC8urSFTmQDxaPDEIZ2Fd63Q
+ZA | national | SABC News | UC8yH-uI81UUtEMDsowQyx1g
+ZA | national | News24 | UCO0akufu9MOzyz3nvGIXAAw
+NG | national | Channels Television | UCEXGDNclvmg6RW0vipJYsTQ
+NG | national | TVC News | UCgp4A6I8LCWrhUzn-5SbKvA
+KE | national | Citizen TV | UChBQgieUidXV1CmDxSdRm3g
+SA | national | Al Arabiya English | UCIZJ9a6P_nxCFJTmL0gh_IQ
+XX | world | Al Jazeera English | UCNye-wNBqNL5ZzHSJj3l8Bg
+XX | world | Reuters | UChqUTb7kYRX8-EiaN3XFrSQ
+XX | world | Associated Press | UC52X5wxOL_s5yw0dQk7NtgA
+XX | world | WION | UC_gUM8rL-Lrg6O3adPW9K1g
+XX | world | euronews | UCSrZ3UV4jOidv8ppoVuvW9Q
+XX | sport | ESPN | UCiWLfSweyRNmLpgEHekhoAg
+XX | sport | BBC Sport | UCW6-BQWFA70Dyyc7ZpZ9Xlg

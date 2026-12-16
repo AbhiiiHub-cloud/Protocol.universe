@@ -1,19 +1,19 @@
 "use strict";
-// Protocol.Universe front end. Reads data/latest.json and lays out the paper.
+// Protocol.Universe front end. Reads the files that scripts/update_news.py writes to data/live.
 
-const SECTIONS = {
-  world: "World", business: "Business", markets: "Markets", people: "People",
-  sport: "Sport", nature: "Nature and disasters", science: "Technology and science"
-};
-const SHORT = { nature: "Nature", science: "Science" };
-const REGIONS = ["India", "Asia", "Middle East", "Europe", "Africa", "Americas", "Oceania"];
-const main = document.getElementById("main");
+const BEATS = { trade: "Trade", jobs: "Jobs and pay", economy: "Economy", companies: "Companies",
+  money: "Tax and savings", startups: "Startups", energy: "Energy" };
+const NAV = [["", "Home"], ["business", "Business"], ["markets", "Markets"], ["gov", "Gov"],
+  ["clips", "Clips"], ["world", "World"], ["science", "Technology"], ["sport", "Sport"],
+  ["people", "People"], ["nature", "Climate and disasters"], ["countries", "Countries"]];
+const TITLES = { world: "World", science: "Technology and science", sport: "Sport",
+  people: "People and entertainment", nature: "Climate and disasters" };
 const $ = id => document.getElementById(id);
-let paper = null;
-let byId = new Map();
-let worldPath = "";
+const main = $("main");
+let meta = null, visit = 0;
+const cache = new Map();
 
-// ---------- small helpers ----------
+// ---------- helpers ----------
 function el(tag, props, ...kids) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props || {})) {
@@ -39,380 +39,585 @@ const store = {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private window */ }
   }
 };
-function safe(url) { return /^https?:\/\//.test(url || "") ? url : "#/"; }
-function clock(sec) {
-  return new Date(sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-function fullDate(sec) {
-  return new Date(sec * 1000).toLocaleString([], { dateStyle: "full", timeStyle: "short" });
-}
+const safe = url => /^https?:\/\//.test(url || "") ? url : "#/";
+const fullDate = sec => new Date(sec * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 function ago(sec) {
   const min = Math.max(0, Math.round((Date.now() / 1000 - sec) / 60));
   if (min < 60) return min < 2 ? "just now" : min + " min ago";
-  if (min < 60 * 36) return Math.round(min / 60) + " hr ago";
+  if (min < 60 * 24) return Math.round(min / 60) + " hr ago";
   return new Date(sec * 1000).toLocaleDateString([], { day: "numeric", month: "short" });
 }
-function dayName(iso) {
-  return new Date(iso + "T12:00:00Z").toLocaleDateString([], {
-    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
+const dayName = iso => new Date(iso + "T12:00:00Z").toLocaleDateString([], {
+  weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 async function load(path) {
-  const res = await fetch(path + "?t=" + Math.floor(Date.now() / 60000));
-  if (!res.ok) throw new Error(path + " returned " + res.status);
-  return res.json();
+  if (cache.has(path)) return cache.get(path);
+  const job = fetch(path + "?t=" + (meta ? meta.generated : Math.floor(Date.now() / 60000)))
+    .then(res => { if (!res.ok) throw new Error(path + " returned " + res.status); return res.json(); });
+  cache.set(path, job);
+  job.catch(() => cache.delete(path));
+  return job;
+}
+const live = name => load("data/live/" + name + ".json");
+const country = code => meta.countries.find(c => c.code === code) || meta.countries[0];
+const home = () => country(store.get("edition", null) || guess()).code;
+function guess() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const found = meta.countries.find(c => (c.zones || []).includes(zone));
+  return found ? found.code : "XX";
+}
+function show(title, ...content) {
+  main.replaceChildren(...content.flat(3).filter(Boolean));
+  document.title = title ? title + " | Protocol.Universe"
+    : "Protocol.Universe: business, government and world news by country";
 }
 
-// ---------- choosing stories ----------
-function inSection(item, key) {
-  if (key === "nature") return item.category === "nature" || item.tags.includes("disaster");
-  return item.category === key;
-}
-function take(list, count, used, perSource) {
-  const picked = [], tally = {};
-  for (const item of list) {
-    if (picked.length === count) break;
-    if (used.has(item.id) || (tally[item.source] || 0) >= (perSource || 2)) continue;
-    tally[item.source] = (tally[item.source] || 0) + 1;
-    used.add(item.id);
-    picked.push(item);
-  }
-  return picked;
-}
-// Most-covered stories first, then the newest.
-function ranked(key) {
-  const covered = paper.top.map(t => byId.get(t.id)).filter(i => i && inSection(i, key));
-  const seen = new Set(covered.map(i => i.id));
-  return covered.concat(paper.items.filter(i => inSection(i, key) && !seen.has(i.id)));
-}
-
-// ---------- clippings ----------
-function clips() { return store.get("clippings", []); }
-function clipButton(item) {
-  const has = () => clips().some(c => c.id === item.id);
-  const button = el("button", { type: "button", class: "clip", onclick() {
-    const rest = clips().filter(c => c.id !== item.id);
+// ---------- stories ----------
+const saved = () => store.get("clippings", []);
+function saveButton(item) {
+  const has = () => saved().some(c => c.id === item.id);
+  const button = el("button", { type: "button", class: "save", onclick() {
+    const rest = saved().filter(c => c.id !== item.id);
     store.set("clippings", has() ? rest : [item, ...rest].slice(0, 300));
     paint();
-    countClips();
   } });
   function paint() {
-    button.textContent = has() ? "Clipped" : "Clip";
+    button.textContent = has() ? "Saved" : "Save";
     button.setAttribute("aria-pressed", has());
-    button.setAttribute("aria-label", (has() ? "Remove from clippings: " : "Save to clippings: ") + item.title);
+    button.setAttribute("aria-label", (has() ? "Remove from saved: " : "Save: ") + item.title);
   }
   paint();
   return button;
 }
-function countClips() {
-  const n = clips().length;
-  $("saved-count").textContent = n ? "(" + n + ")" : "";
-}
-
-// ---------- pieces of the page ----------
 function photo(item, eager) {
   if (!item.image) return null;
-  const img = el("img", { src: item.image, alt: "", loading: eager ? "eager" : "lazy",
-    referrerpolicy: "no-referrer" });
-  const link = el("a", { class: "photo", href: safe(item.url), target: "_blank",
-    rel: "noopener", tabindex: "-1", "aria-hidden": "true" }, img);
+  const img = el("img", { src: item.image, alt: "", loading: eager ? "eager" : "lazy", referrerpolicy: "no-referrer" });
+  const link = el("a", { class: "photo", href: safe(item.url), target: "_blank", rel: "noopener",
+    tabindex: "-1", "aria-hidden": "true" }, img);
   img.addEventListener("error", () => link.remove());
   return link;
 }
-function byline(item, outlets) {
-  return el("p", { class: "byline" },
-    el("b", {}, item.source), " ",
-    el("time", { datetime: new Date(item.published * 1000).toISOString(),
-      title: fullDate(item.published) }, ago(item.published)),
-    outlets ? el("span", { class: "outlets" }, outlets + " outlets on this") : null,
-    clipButton(item));
+function headline(item, tag) {
+  return el(tag || "h3", {}, el("a", { href: safe(item.url), target: "_blank", rel: "noopener" }, item.title));
 }
-function story(item, opts) {
-  const o = opts || {};
-  return el("article", { class: "story " + (o.size || "") },
-    o.image ? photo(item) : null,
-    el(o.heading || "h3", {}, el("a", { href: safe(item.url), target: "_blank", rel: "noopener" }, item.title)),
-    o.summary && item.summary ? el("p", { class: "summary" }, item.summary) : null,
-    byline(item, o.outlets));
+function byline(item, topic, code) {
+  return el("p", { class: "byline" }, el("b", {}, item.source),
+    el("time", { datetime: new Date(item.published * 1000).toISOString(), title: fullDate(item.published) }, ago(item.published)),
+    topic && topic.outlets > 1 ? el("a", { class: "cover", href: "#/topic/" + (code || "XX") + "/" + topic.stories[0].id },
+      "Full coverage, " + topic.outlets + " outlets") : null,
+    saveButton(item));
 }
-function sheetHead(key, count) {
-  return el("div", { class: "sheet-head" },
-    el("h2", {}, el("a", { href: "#/section/" + key }, SECTIONS[key])),
-    el("a", { href: "#/section/" + key }, "Read all " + count + " stories"));
+function story(item, o = {}) {
+  return el("article", { class: "story " + (o.size || "") }, o.image === false ? null : photo(item, o.eager),
+    el("div", {}, headline(item, o.tag), o.summary && item.summary ? el("p", { class: "summary" }, item.summary) : null,
+      byline(item, o.topic, o.code)));
 }
-function sheet(key, ...content) {
-  return el("section", { class: "sheet stock-" + key }, el("div", { class: "inner" }, ...content));
+const topicCard = (topic, code, o) => story(topic.stories[0], { topic, code, ...o });
+function head(title, link, text, tag) {
+  return el("div", { class: "head" }, el(tag || "h2", {}, link ? el("a", { href: link }, title) : title),
+    text ? (link ? el("a", { class: "all", href: link }, text) : el("p", {}, text)) : null);
 }
-
-function number(value) {
-  const digits = Math.abs(value) < 10 ? 4 : 2;
-  return value.toLocaleString([], { minimumFractionDigits: 2, maximumFractionDigits: digits });
-}
-function move(m) {
-  const way = m.percent > 0 ? "up" : m.percent < 0 ? "down" : "flat";
-  const mark = { up: "▲ ", down: "▼ ", flat: "" }[way];
-  return el("span", { class: way }, mark + Math.abs(m.percent).toFixed(2) + "%");
-}
-function spark(values) {
-  const low = Math.min(...values), span = Math.max(...values) - low || 1;
-  const points = values.map((v, i) =>
-    (i / (values.length - 1) * 100).toFixed(1) + "," + (24 - (v - low) / span * 22).toFixed(1));
-  return svg("svg", { viewBox: "0 0 100 26", preserveAspectRatio: "none", class: "spark", "aria-hidden": "true" },
-    svg("polyline", { points: points.join(" ") }));
-}
-function marketTable(group, rows) {
-  return el("table", { class: "prices" },
-    el("caption", {}, group),
-    el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Name"),
-      el("th", { scope: "col" }, "Past month"), el("th", { scope: "col" }, "Last"),
-      el("th", { scope: "col" }, "Day"))),
-    el("tbody", {}, rows.map(m => el("tr", { title: m.time ? "Priced " + fullDate(m.time) : null },
-      el("th", { scope: "row" }, m.name), el("td", {}, spark(m.history)),
-      el("td", {}, number(m.price)), el("td", {}, move(m))))));
-}
-function marketBoard() {
-  const groups = {};
-  paper.markets.forEach(m => (groups[m.group] = groups[m.group] || []).push(m));
-  if (!paper.markets.length) return el("p", { class: "note" }, "Prices did not arrive for this edition.");
-  const rest = Object.keys(groups).filter(g => g !== "Indices");
-  return el("div", { class: "board" },
-    marketTable("Stock indices", groups.Indices || []),
-    el("div", {}, rest.map(g => marketTable(g, groups[g]))));
-}
-
-function hazardName(h) {
-  return h.kind === "Earthquake" ? "Magnitude " + h.magnitude + ", " + h.title : h.title;
-}
-function hazardMap() {
-  const map = svg("svg", { viewBox: "0 5 360 147", class: "map", role: "img",
-    "aria-label": "World map of earthquakes and disaster alerts" },
-    svg("path", { d: worldPath, class: "land" }));
-  [...paper.hazards].reverse().forEach(h => {
-    const quake = h.kind === "Earthquake";
-    const strong = h.level === "red" || h.level === "orange";
-    const size = quake ? Math.max(1.6, (h.magnitude - 3.2) * 1.5) : strong ? 2.8 : 0.9;
-    const mark = svg("a", { href: safe(h.url), target: "_blank", rel: "noopener" },
-      svg("circle", { cx: h.lon + 180, cy: 90 - h.lat, r: size,
-        class: quake ? "quake" : strong ? "alert" : "minor" }));
-    mark.firstChild.append(svg("title", {}));
-    mark.querySelector("title").textContent = hazardName(h) + " (" + h.source + ")";
-    map.append(mark);
-  });
-  return el("figure", { class: "mapbox" }, map, el("figcaption", {},
-    el("span", { class: "key quake" }), "Earthquake, 4.5 and above, last 48 hours ",
-    el("span", { class: "key alert" }), "Orange or red disaster alert ",
-    el("span", { class: "key minor" }), "Minor fire, storm or volcano alert"));
-}
-// Most severe first: magnitude for quakes, alert colour for everything else.
-function severity(h) {
-  if (h.magnitude) return h.magnitude;
-  const level = { red: 8, orange: 6.2 }[h.level] || 4.7;
-  return h.kind === "Drought" ? level - 1 : level;
-}
-function hazardList(limit) {
-  const list = paper.hazards.filter(h => h.kind !== "Wildfire" || severity(h) > 5)
-    .sort((a, b) => severity(b) - severity(a)).slice(0, limit);
-  if (!list.length) return el("p", {}, "No major alerts right now.");
-  return el("ul", { class: "hazards" }, list.map(h => el("li", {},
-    el("a", { href: safe(h.url), target: "_blank", rel: "noopener" }, hazardName(h)),
-    el("span", {}, h.source + (Date.now() / 1000 - h.time > 172800 ? ", since " : ", ") + ago(h.time)))));
-}
-
-// ---------- pages ----------
-function frontPage() {
-  const used = new Set();
-  const tops = paper.top.filter(t => byId.has(t.id));
-  const splash = tops[0] || { id: paper.items[0].id, outlets: 0, related: [] };
-  const lead = byId.get(splash.id);
-  used.add(lead.id);
-  splash.related.forEach(id => used.add(id));
-  const others = [];
-  const named = new Set([lead.source]);
-  splash.related.map(id => byId.get(id)).forEach(i => {
-    if (i && !named.has(i.source)) { named.add(i.source); others.push(i); }
-  });
-  const width = lead.title.length < 50 ? "short" : lead.title.length < 80 ? "mid" : "long";
-  const hot = tops.slice(1, 9);
-  const seconds = hot.filter(t => byId.get(t.id).image).slice(0, 2);
-  hot.forEach(t => { used.add(t.id); t.related.forEach(id => used.add(id)); });
-
-  const splashBox = el("section", { class: "splash " + width, "aria-label": "Lead story" },
-    el("h1", {}, el("a", { href: safe(lead.url), target: "_blank", rel: "noopener" }, lead.title)),
-    el("div", { class: "fold" },
-      el("div", { class: "lead" }, photo(lead, true),
-        el("p", { class: "summary" }, lead.summary),
-        byline(lead, splash.outlets),
-        others.length ? el("div", { class: "also" }, el("h2", {}, "How others report it"),
-          el("ul", {}, others.slice(0, 5).map(i => el("li", {}, el("b", {}, i.source), " ",
-            el("a", { href: safe(i.url), target: "_blank", rel: "noopener" }, i.title))))) : null),
-      el("div", { class: "seconds" }, seconds.map(t =>
-        story(byId.get(t.id), { image: true, summary: true, outlets: t.outlets, size: "medium" }))),
-      el("div", { class: "hot" }, el("h2", {}, "Hot topics"),
-        el("p", {}, "Ranked by how many outlets are covering them"),
-        el("ol", {}, hot.filter(t => !seconds.includes(t)).map(t => el("li", {},
-          story(byId.get(t.id), { outlets: t.outlets, size: "small" })))))));
-
-  const pages = [el("div", { class: "inner" }, splashBox)];
-  for (const key of Object.keys(SECTIONS)) {
-    const list = ranked(key);
-    if (!list.length) continue;
-    const head = sheetHead(key, list.length);
-    if (key === "world") {
-      const regions = REGIONS.map(region => [region,
-        take(list.filter(i => i.region === region), 3, used)]).filter(r => r[1].length);
-      pages.push(sheet(key, head, el("div", { class: "regions" }, regions.map(([region, items]) =>
-        el("div", {}, el("h3", { class: "region" }, region),
-          items.map((item, n) => story(item, { image: n === 0, heading: "h4", size: n ? "small" : "" })))))));
-      continue;
-    }
-    const withPhoto = list.filter(i => i.image);
-    const big = take(withPhoto.length ? withPhoto : list, 1, used)[0];
-    if (!big) continue;
-    const mid = take(list.filter(i => i.image), 2, used, 1);
-    const small = take(list, key === "markets" || key === "nature" ? 4 : 6, used);
-    const spread = el("div", { class: "spread" },
-      story(big, { image: true, summary: true, size: "large" }),
-      el("div", {}, mid.map(i => story(i, { image: true }))),
-      el("div", {}, small.map(i => story(i, { size: "small" }))));
-    const extra = key === "markets" ? marketBoard()
-      : key === "nature" ? el("div", { class: "earth" }, hazardMap(), hazardList(8))
-      : key === "people" ? disputes(used) : null;
-    pages.push(sheet(key, head, key === "markets" || key === "nature" ? [extra, spread] : [spread, extra]));
-  }
-  main.replaceChildren(...pages);
-  document.title = "Protocol.Universe, the last 24 hours of world news";
-}
-function disputes(used) {
-  const list = take(paper.items.filter(i => i.tags.includes("controversy")), 4, used);
-  if (!list.length) return null;
-  return el("div", { class: "disputes" }, el("h3", {}, "Controversies"),
-    el("div", {}, list.map(i => story(i, { heading: "h4", size: "small" }))));
-}
-
-function listing(box, items, emptyText) {
+const block = (name, ...kids) => el("section", { class: "block " + name }, ...kids);
+function listing(items, emptyText, o = {}) {
+  const box = el("div"), grid = el("div", { class: "grid" });
   let shown = 0;
-  const grid = el("div", { class: "listing" });
   const more = el("button", { type: "button", class: "more", onclick: grow }, "Show more stories");
   function grow() {
-    items.slice(shown, shown + 36).forEach(i => grid.append(story(i, { image: true, summary: true })));
-    shown += 36;
+    items.slice(shown, shown + 24).forEach(i => grid.append(story(i, { summary: true, ...o })));
+    shown += 24;
     more.hidden = shown >= items.length;
   }
   grow();
-  box.replaceChildren(items.length ? grid : el("p", { class: "note" }, emptyText), more);
+  box.append(items.length ? grid : el("p", { class: "note" }, emptyText), more);
+  return box;
 }
-function sectionPage(key) {
-  const all = ranked(key);
-  const box = el("div");
-  const present = REGIONS.filter(r => all.some(i => i.region === r));
-  let region = "", only = false;
-  const draw = () => listing(box, all.filter(i => (!region || i.region === region) &&
-    (!only || i.tags.includes("controversy"))),
-    "No stories match. Choose another region to see more.");
-  const controls = el("div", { class: "controls" },
-    el("label", {}, "Region ", el("select", { onchange(e) { region = e.target.value; draw(); } },
-      el("option", { value: "" }, "Everywhere"), present.map(r => el("option", { value: r }, r)))),
-    key === "people" ? el("label", {}, el("input", { type: "checkbox",
-      onchange(e) { only = e.target.checked; draw(); } }), " Controversies only") : null);
-  draw();
-  main.replaceChildren(sheet(key, el("div", { class: "sheet-head" }, el("h1", {}, SECTIONS[key]),
-    el("span", {}, all.length + " stories in the last 24 hours")),
-    key === "markets" ? marketBoard() : null,
-    key === "nature" ? el("div", { class: "earth" }, hazardMap(), hazardList(12)) : null,
-    controls, box));
-  document.title = SECTIONS[key] + " | Protocol.Universe";
+function chips(options, chosen, pick) {
+  const row = el("div", { class: "chips", role: "group" });
+  options.forEach(([value, text]) => row.append(el("button", { type: "button", "aria-pressed": String(value === chosen),
+    onclick(e) {
+      row.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+      pick(value);
+    } }, text)));
+  return row;
 }
-function plainPage(title, note, items, emptyText, extra) {
-  const box = el("div");
-  listing(box, items, emptyText);
-  main.replaceChildren(el("section", { class: "sheet" }, el("div", { class: "inner" },
-    el("div", { class: "sheet-head" }, el("h1", {}, title), el("span", {}, note)), extra, box)));
-  document.title = title + " | Protocol.Universe";
-}
-function matches(items, query) {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return items.filter(i => {
-    const text = (i.title + " " + i.summary + " " + i.source + " " + i.region).toLowerCase();
-    return terms.every(t => text.includes(t));
-  });
-}
-async function archivePage(day) {
-  const index = await load("data/archive/index.json");
-  const links = el("ul", { class: "issues" }, index.days.map(d => el("li", {},
-    el("a", { href: "#/archive/" + d.date, "aria-current": d.date === day ? "page" : null },
-      dayName(d.date)), " ", el("span", {}, d.stories + " stories"))));
-  if (!index.days.some(d => d.date === day)) {
-    main.replaceChildren(el("section", { class: "sheet" }, el("div", { class: "inner" },
-      el("div", { class: "sheet-head" }, el("h1", {}, "Back issues"),
-        el("span", {}, "Every headline we have collected, by day")), links)));
-    return;
-  }
-  const issue = await load("data/archive/" + day + ".json");
-  const items = issue.items.slice().reverse();
-  const find = el("input", { type: "search", placeholder: "Search this day", "aria-label": "Search this day" });
-  const back = el("a", { href: "#/archive" }, "All back issues");
-  plainPage(dayName(day), items.length + " stories, dated in UTC", items, "No stories were stored that day.",
-    el("div", { class: "controls" }, back, find));
-  const box = main.querySelector(".inner").lastElementChild;
-  find.addEventListener("input", () =>
-    listing(box, matches(items, find.value), "Nothing that day matches. Try fewer words."));
+function countrySelect(value, pick, any) {
+  return el("select", { onchange: e => pick(e.target.value), "aria-label": "Country" },
+    any ? el("option", { value: "" }, any) : null,
+    meta.countries.map(c => el("option", { value: c.code, selected: c.code === value }, c.name)));
 }
 
-// ---------- masthead and routing ----------
-function masthead() {
-  $("today").textContent = new Date().toLocaleDateString([], {
-    weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  $("updated").textContent = "Edition of " + clock(paper.generated) + ", " + paper.items.length + " stories";
-  const pick = ["^NSEI", "^GSPC", "BTC-USD"].map(s => paper.markets.find(m => m.symbol === s)).filter(Boolean);
-  $("ear-left").replaceChildren(...pick.map(m =>
-    el("a", { href: "#/section/markets" }, el("b", {}, m.name), " ", move(m))));
-  const quake = paper.hazards.filter(h => h.magnitude).sort((a, b) => b.magnitude - a.magnitude)[0];
-  $("ear-right").replaceChildren(quake
-    ? el("a", { href: "#/section/nature" }, el("b", {}, "Strongest quake in 48 hours"), " ", hazardName(quake))
-    : el("span", {}, "No earthquakes above 4.5 in 48 hours"));
-  const down = paper.problems.map(p => p.source);
-  $("health").textContent = paper.feeds_ok + " of " + paper.feeds_total + " feeds reported for this edition" +
-    (down.length ? ". Missing: " + [...new Set(down)].join(", ") + "." : ".");
-  if (Date.now() / 1000 - paper.generated > 4 * 3600)
-    $("updated").textContent = "Last updated " + fullDate(paper.generated);
+// ---------- prices ----------
+const number = v => v.toLocaleString([], { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) < 10 ? 4 : 2 });
+function move(m) {
+  const way = m.percent > 0 ? "up" : m.percent < 0 ? "down" : "flat";
+  return el("span", { class: way }, ({ up: "▲ ", down: "▼ ", flat: "" })[way] + Math.abs(m.percent).toFixed(2) + "%");
 }
-function route() {
-  if (!paper) return;
-  const [, page, value] = location.hash.split("/");
-  const arg = decodeURIComponent(value || "");
-  document.querySelectorAll("#nav a").forEach(a =>
-    a.toggleAttribute("aria-current", a.getAttribute("href") === (location.hash || "#/")));
-  if (page === "section" && SECTIONS[arg]) sectionPage(arg);
-  else if (page === "archive") archivePage(arg).catch(failed);
-  else if (page === "saved") plainPage("Clippings", "Kept in this browser only", clips(),
-    "No clippings yet. Choose Clip under any story to keep it here.");
-  else if (page === "search" && arg) {
-    const found = matches(paper.items, arg);
-    plainPage("Results for " + arg, found.length + " stories", found,
-      "Nothing in the last 24 hours matches. Try fewer words, or look in Back issues.");
-  } else frontPage();
+function spark(values) {
+  const low = Math.min(...values), span = Math.max(...values) - low || 1;
+  return svg("svg", { viewBox: "0 0 100 26", preserveAspectRatio: "none", class: "spark", "aria-hidden": "true" },
+    svg("polyline", { points: values.map((v, i) => (i / (values.length - 1) * 100).toFixed(1) + "," +
+      (24 - (v - low) / span * 22).toFixed(1)).join(" ") }));
+}
+const quotes = list => list.map(s => meta.markets.find(m => m.symbol === s)).filter(Boolean);
+function priceTable(title, rows) {
+  return el("table", { class: "prices" }, el("caption", {}, title),
+    el("thead", {}, el("tr", {}, ["Name", "Past month", "Last", "Day"].map(t => el("th", { scope: "col" }, t)))),
+    el("tbody", {}, rows.map(m => el("tr", { title: m.time ? "Priced " + fullDate(m.time) : null },
+      el("th", { scope: "row" }, m.name), el("td", {}, spark(m.history)), el("td", {}, number(m.price)), el("td", {}, move(m))))));
+}
+function strip() {
+  const own = country(home()).code === "XX" ? [] : (stripSymbols[home()] || []);
+  const list = quotes([...new Set([...own, ...meta.board])]).slice(0, 16);
+  $("strip").replaceChildren(...list.map(m => el("a", { href: "#/markets" }, el("b", {}, m.name), " " + number(m.price) + " ", move(m))));
+}
+const stripSymbols = {};
+
+// ---------- clips ----------
+let queue = [], at = 0;
+function thumb(clip) {
+  const base = "https://i.ytimg.com/vi/" + clip.id + "/";
+  const img = el("img", { src: base + (clip.short ? "oar2.jpg" : "hqdefault.jpg"), alt: "", loading: "lazy" });
+  img.addEventListener("error", () => { if (!img.src.endsWith("hqdefault.jpg")) img.src = base + "hqdefault.jpg"; });
+  return img;
+}
+function clipCard(clip, list) {
+  return el("button", { type: "button", class: "clip" + (clip.short ? " tall" : ""), onclick: () => play(list, list.indexOf(clip)) },
+    el("span", { class: "frame" }, thumb(clip), el("i", {})),
+    el("b", {}, clip.title), el("span", {}, clip.source + ", " + ago(clip.published)));
+}
+function clipRail(title, link, clips, text) {
+  if (!clips.length) return null;
+  return block("clips", head(title, link, text || "All clips"),
+    el("div", { class: "rail", tabindex: "0", role: "region", "aria-label": title }, clips.map(c => clipCard(c, clips))));
+}
+function play(list, index) {
+  queue = list; at = index;
+  const clip = queue[at], box = $("player");
+  box.className = clip.short ? "tall" : "";
+  box.querySelector(".screen").replaceChildren(el("iframe", { title: clip.title,
+    src: "https://www.youtube-nocookie.com/embed/" + clip.id + "?autoplay=1&playsinline=1&rel=0",
+    allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowfullscreen: true,
+    referrerpolicy: "strict-origin-when-cross-origin" }));
+  box.querySelector("h2").textContent = clip.title;
+  box.querySelector("p").replaceChildren(clip.source + ", " + ago(clip.published) + ". ",
+    el("a", { href: "https://www.youtube.com/watch?v=" + clip.id, target: "_blank", rel: "noopener" }, "Watch on YouTube"));
+  box.querySelector("[data-go='-1']").disabled = at === 0;
+  box.querySelector("[data-go='1']").disabled = at === queue.length - 1;
+  if (!box.open) box.showModal();
+}
+$("player").addEventListener("click", e => {
+  const go = e.target.dataset.go;
+  if (e.target === $("player") || go === "0") $("player").close();
+  else if (go) play(queue, at + Number(go));
+});
+$("player").addEventListener("keydown", e => {
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (step && queue[at + step]) { e.preventDefault(); play(queue, at + step); }
+});
+$("player").addEventListener("close", () => $("player").querySelector(".screen").replaceChildren());
+
+// ---------- hazards ----------
+const severity = h => h.magnitude || (({ red: 8, orange: 6.2 })[h.level] || 4.7) - (h.kind === "Drought" ? 1 : 0);
+const hazardName = h => h.kind === "Earthquake" ? "Magnitude " + h.magnitude + ", " + h.title : h.title;
+async function hazards() {
+  const path = await fetch("assets/world-path.txt").then(r => r.ok ? r.text() : "").catch(() => "");
+  const map = svg("svg", { viewBox: "0 5 360 147", class: "map", role: "img", "aria-label": "World map of earthquakes and disaster alerts" },
+    svg("path", { d: path, class: "land" }));
+  [...meta.hazards].reverse().forEach(h => {
+    const quake = h.kind === "Earthquake", strong = h.level === "red" || h.level === "orange";
+    const tip = svg("title", {});
+    tip.textContent = hazardName(h) + " (" + h.source + ")";
+    map.append(svg("a", { href: safe(h.url), target: "_blank", rel: "noopener" },
+      svg("circle", { cx: h.lon + 180, cy: 90 - h.lat, class: quake ? "quake" : strong ? "alert" : "minor",
+        r: quake ? Math.max(1.6, (h.magnitude - 3.2) * 1.5) : strong ? 2.8 : 0.9 }, tip)));
+  });
+  const list = meta.hazards.filter(h => h.kind !== "Wildfire" || severity(h) > 5).sort((a, b) => severity(b) - severity(a)).slice(0, 10);
+  return block("earth", head("Earthquakes and disaster alerts", null, "Last 48 hours. Sources: USGS, GDACS, NASA"),
+    el("div", { class: "two" }, el("figure", {}, map, el("figcaption", {},
+      el("i", { class: "quake" }), "Earthquake, 4.5 and above", el("i", { class: "alert" }), "Orange or red alert",
+      el("i", { class: "minor" }), "Minor alert")),
+    el("ul", { class: "lines" }, list.map(h => el("li", {}, el("a", { href: safe(h.url), target: "_blank", rel: "noopener" }, hazardName(h)),
+      el("span", {}, h.source + ", " + ago(h.time)))))));
+}
+
+// ---------- home and country pages ----------
+function businessBlock(ed, items, title, link) {
+  const box = el("div", { class: "cols" });
+  const has = Object.keys(BEATS).filter(b => items.filter(i => (i.beats || []).includes(b)).length > 2);
+  const draw = beat => {
+    const list = items.filter(i => !beat || (i.beats || []).includes(beat));
+    const first = list.findIndex(i => i.image);
+    const lead = list.splice(Math.max(0, first), 1);
+    box.replaceChildren(...lead.map(i => story(i, { size: "wide", summary: true })),
+      el("div", { class: "stack" }, list.slice(0, 5).map(i => story(i, { image: false, size: "small" }))),
+      el("div", { class: "stack" }, list.slice(5, 10).map(i => story(i, { image: false, size: "small" }))));
+  };
+  draw("");
+  return block("business", head(title, link, "All business news"),
+    chips([["", "All"], ...has.map(b => [b, BEATS[b]])], "", draw), box);
+}
+function govBlock(ed, link) {
+  const clips = ed.clips.filter(c => c.section === "gov").slice(0, 4);
+  const tally = {}, official = ed.gov.filter(i => (tally[i.source] = (tally[i.source] || 0) + 1) < 4);
+  const press = ed.national.filter(i => POLICY.test(i.title)).slice(0, 7);
+  if (!official.length && !clips.length) return null;
+  return block("gov", head("Gov: straight from the source", link, "All official releases"),
+    el("div", { class: "three" }, el("div", {}, el("h3", {}, "Official releases"), el("ul", { class: "lines" }, official.slice(0, 7).map(govLine))),
+      el("div", {}, el("h3", {}, "Policy in the press"), el("ul", { class: "lines" }, press.map(govLine))),
+      clips.length ? el("div", {}, el("h3", {}, "Official video"), el("div", { class: "pair" }, clips.map(c => clipCard(c, clips)))) : null));
+}
+const govLine = item => el("li", {}, el("a", { href: safe(item.url), target: "_blank", rel: "noopener" }, item.title),
+  el("span", {}, el("b", {}, item.source), " " + ago(item.published)));
+
+async function editionPage(code, isHome) {
+  const turn = visit, ed = await live("edition-" + code);
+  if (turn !== visit) return;
+  const c = country(code), world = code === "XX";
+  const ranked = ed.top.filter(t => t.stories.length);
+  const near = world ? ranked : ranked.filter(t => t.local);
+  const far = ranked.filter(t => !near.includes(t));
+  const lead = near.find(t => t.stories[0].image) || near[0] || far[0];
+  const rest = near.filter(t => t !== lead);
+  const fill = ed.national.filter(i => i.image);
+  const side = rest.splice(0, 5);
+  const grid = rest.splice(0, 8);
+  const parts = [];
+  const first = lead.stories[0];
+  const others = lead.stories.filter(s => s.source !== first.source);
+  const clip = lead.videos.length ? ed.clips.find(v => v.id === lead.videos[0]) : null;
+  parts.push(isHome ? el("h1", { class: "hide" }, "Top stories, " + c.name)
+    : el("div", { class: "title" }, el("h1", {}, c.name), el("p", {}, c.stories + " stories from " + c.sources.length + " outlets in the last two days"),
+      code === home() ? null : el("button", { type: "button", class: "more", onclick: () => choose(code) }, "Make this my edition")));
+  parts.push(el("section", { class: "hero", "aria-label": "Top stories" },
+    el("div", { class: "lead" }, photo(first, true), headline(first, "h2"),
+      first.summary ? el("p", { class: "summary" }, first.summary) : null, byline(first, lead, code),
+      others.length ? el("ul", { class: "others" }, others.slice(0, 5).map(s => el("li", {}, el("b", {}, s.source),
+        el("a", { href: safe(s.url), target: "_blank", rel: "noopener" }, s.title)))) : null,
+      clip ? el("button", { type: "button", class: "watch", onclick: () => play([clip], 0) }, "Watch: " + clip.title) : null),
+    el("div", { class: "side" }, side.map(t => topicCard(t, code, { size: "row" })),
+      side.length < 5 ? fill.splice(0, 5 - side.length).map(i => story(i, { size: "row" })) : null)));
+  while (grid.length < 8 && fill.length) grid.push({ stories: [fill.shift()], outlets: 1 });
+  parts.push(el("div", { class: "grid four" }, grid.map(t => topicCard(t, code))));
+  const tall = ed.clips.filter(v => v.short && v.section !== "hindi"), wide = ed.clips.filter(v => !v.short && v.section !== "hindi");
+  parts.push(clipRail("Clips", "#/clips/" + code, (tall.length > 5 ? tall : [...tall, ...wide]).slice(0, 14)));
+  if (ed.business.length > 4) parts.push(businessBlock(ed, ed.business, world ? "Business" : "Business in " + c.name, "#/business/" + code));
+  const prices = quotes(ed.symbols);
+  if (prices.length && !world) parts.push(block("local", priceTable("Markets: " + c.name, prices)));
+  parts.push(govBlock(ed, "#/gov/" + code));
+  if (far.length) parts.push(block("abroad", head("Big stories worldwide", "#/world", "All world news"),
+    el("div", { class: "grid four" }, far.slice(0, 8).map(t => topicCard(t, code)))));
+  const latest = ed.national.filter(i => !fill.length || !grid.some(t => t.stories[0].id === i.id)).slice(0, 15);
+  if (latest.length) parts.push(block("latest", head(world ? "Latest" : "Latest from " + c.name),
+    el("div", { class: "three" }, latest.map(i => story(i, { image: false, size: "small" })))));
+  if (ed.hindi.length) parts.push(block("hindi", head("हिन्दी में", null, "From Aaj Tak"),
+    el("div", { class: "three", lang: "hi" }, ed.hindi.slice(0, 9).map(i => story(i, { image: false, size: "small" })))));
+  const trio = [["science", "Technology"], ["sport", "Sport"], ["people", "People"]].filter(([k]) => ed[k].length > 2);
+  if (trio.length) parts.push(el("div", { class: "three lanes" }, trio.map(([k, name]) => block(k, head(name, "#/" + k, "More"),
+    ed[k].slice(0, 4).map((i, n) => story(i, { image: n === 0 ? undefined : false, size: n ? "small" : "" }))))));
+  show(isHome ? "" : c.name, parts);
+}
+
+// ---------- other pages ----------
+async function businessPage(code) {
+  const turn = visit, ed = await live("edition-" + code), all = await live("section-business");
+  if (turn !== visit) return;
+  const world = code === "XX", c = country(code);
+  const items = world ? all.items : ed.business;
+  const top = (world ? all.top : ed.top.filter(t => t.section === "business" || t.section === "markets")).slice(0, 4);
+  let beat = "";
+  const box = el("div");
+  const draw = () => box.replaceChildren(listing(items.filter(i => !beat || (i.beats || []).includes(beat)),
+    "No stories on this topic in the last two days. Choose another topic."));
+  draw();
+  show("Business: " + c.name, el("div", { class: "title" }, el("h1", {}, "Business"), countrySelect(code, v => location.hash = "#/business/" + v)),
+    top.length ? el("div", { class: "grid four first" }, top.map(t => topicCard(t, code))) : null,
+    el("div", { class: "aside" }, el("div", {}, chips([["", "All"], ...Object.entries(BEATS)], "", v => { beat = v; draw(); }), box),
+      el("aside", {}, priceTable(world ? "Markets" : "Markets: " + c.name, quotes(ed.symbols)),
+        clipRail("Business clips", "#/clips/" + code, ed.clips.filter(v => v.section === "business").slice(0, 6)))));
+}
+async function marketsPage() {
+  const turn = visit, all = await live("section-business"), groups = {};
+  if (turn !== visit) return;
+  meta.markets.forEach(m => (groups[m.group] = groups[m.group] || []).push(m));
+  const names = [["Indices", "Stock indices"], ["Commodities", "Commodities"], ["Currencies", "Currencies"], ["Crypto", "Crypto"], ["Other", "More markets"]];
+  show("Markets", el("div", { class: "title" }, el("h1", {}, "Markets"), el("p", {}, "Prices as of " + fullDate(meta.generated) + ". They can be delayed.")),
+    el("div", { class: "two tables" }, names.filter(([k]) => groups[k]).map(([k, name]) => priceTable(name, groups[k]))),
+    head("Market news"), listing(all.items.filter(i => i.section === "markets"), "No market stories yet."));
+}
+const POLICY = /government|govt|ministry|minister|cabinet|parliament|policy|\bbill\b|\bact\b|scheme|regulat|central bank|supreme court|senate|congress|budget|white house|downing street/i;
+async function govPage(code) {
+  const turn = visit, ed = await live("edition-" + code);
+  if (turn !== visit) return;
+  const c = country(code), bodies = [...new Set(ed.gov.map(i => i.source))], box = el("ul", { class: "lines official" });
+  const draw = body => box.replaceChildren(...ed.gov.filter(i => !body || i.source === body).slice(0, 40).map(i => {
+    const line = govLine(i);
+    if (i.summary) line.append(el("p", {}, i.summary));
+    return line;
+  }));
+  draw("");
+  const clips = ed.clips.filter(v => v.section === "gov").slice(0, 12);
+  const press = [...ed.top.flatMap(t => t.stories.slice(0, 1)), ...ed.national].filter(i => POLICY.test(i.title));
+  show("Gov: " + c.name, el("div", { class: "title" }, el("h1", {}, "Gov"), countrySelect(code, v => location.hash = "#/gov/" + v),
+    el("p", {}, "Announcements from governments, regulators and central banks, in their own words.")),
+    ed.gov.length ? [chips([["", "All bodies"], ...bodies.map(b => [b, b])], "", draw), box]
+      : el("p", { class: "empty" }, "The government of " + c.name + " has no public news feed we can read yet. Press coverage of its policies is below."),
+    clipRail("Official video", null, clips, clips.length + " clips"),
+    press.length ? block("press", head("Policy in the press"), el("div", { class: "grid four" }, press.slice(0, 12).map(i => story(i)))) : null);
+}
+async function clipsPage(code) {
+  const turn = visit, all = (await live("clips")).clips;
+  if (turn !== visit) return;
+  let where = code, kind = "short", section = "";
+  const box = el("div", { class: "wall" });
+  const draw = () => {
+    const list = all.filter(v => (!where || v.country === where) && (kind === "short") === !!v.short && (!section || v.section === section));
+    box.className = "wall " + kind;
+    box.replaceChildren(...(list.length ? list.slice(0, 80).map(v => clipCard(v, list))
+      : [el("p", { class: "note" }, "No clips match. Try Full videos, or choose All countries.")]));
+  };
+  if (!all.some(v => v.country === where && v.short)) where = "";
+  draw();
+  show("Clips", el("div", { class: "title" }, el("h1", {}, "Clips"), countrySelect(where, v => { where = v; draw(); }, "All countries"),
+    el("p", {}, "Short videos from broadcasters' official channels. Press the arrow keys or Next to keep watching.")),
+    el("div", { class: "filters" }, chips([["short", "Shorts"], ["full", "Full videos"]], "short", v => { kind = v; draw(); }),
+      chips([["", "Everything"], ["business", "Business"], ["gov", "Gov"], ["national", "News"], ["sport", "Sport"], ["hindi", "Hindi"]], "", v => { section = v; draw(); })), box);
+}
+async function sectionPage(name) {
+  const turn = visit, data = await live("section-" + name);
+  const extra = name === "nature" ? await hazards() : null;
+  if (turn !== visit) return;
+  const box = el("div");
+  const draw = code => box.replaceChildren(listing(data.items.filter(i => !code || i.country === code), "No stories from there. Choose another country."));
+  const disputes = only => box.replaceChildren(listing(data.items.filter(i => !only || (i.tags || []).includes("controversy")), "Nothing right now."));
+  draw("");
+  show(TITLES[name], el("div", { class: "title" }, el("h1", {}, TITLES[name]), countrySelect("", draw, "All countries")),
+    data.top.length ? el("div", { class: "grid four first" }, data.top.slice(0, 8).map(t => topicCard(t, "XX"))) : null, extra,
+    head("Latest"), name === "people" ? chips([["", "All"], ["1", "Controversies"]], "", disputes) : null, box);
+}
+function countriesPage() {
+  const regions = [...new Set(meta.countries.slice(1).map(c => c.region))];
+  show("Countries", el("div", { class: "title" }, el("h1", {}, "Countries"),
+    el("p", {}, "Each edition uses that country's own newspapers, broadcasters and official releases.")),
+    regions.map(r => block("region", head(r), el("div", { class: "grid four" }, meta.countries.filter(c => c.region === r).map(c =>
+      el("article", { class: "place" }, el("h3", {}, el("a", { href: "#/country/" + c.code }, c.name)),
+        c.lead ? headline(c.lead, "h4") : null, el("p", { class: "byline" }, c.lead ? el("b", {}, c.lead.source) : null,
+          c.stories + " stories, " + c.clips + " clips")))))));
+}
+async function topicPage(code, id) {
+  const turn = visit, ed = await live("edition-" + country(code).code), extra = await Promise.all(["world", "business", "science", "people", "sport", "nature"].map(n => live("section-" + n)));
+  const clips = (await live("clips")).clips;
+  if (turn !== visit) return;
+  const topic = [...ed.top, ...extra.flatMap(s => s.top)].find(t => t.stories.some(s => s.id === id));
+  if (!topic) return show("Story", el("p", { class: "note" }, "This story has left the current edition. Search for it, or look in the Archive."));
+  const first = topic.stories[0], videos = topic.videos.map(v => clips.find(x => x.id === v)).filter(Boolean);
+  show(first.title, el("div", { class: "title topic" }, el("h1", {}, first.title),
+    el("p", {}, topic.reports + " reports from " + topic.outlets + " outlets in the last two days")),
+    el("div", { class: "aside" }, el("div", {}, story(first, { size: "wide", summary: true, eager: true }),
+      el("div", { class: "stack" }, topic.stories.slice(1).map(i => story(i, { size: "row", summary: true })))),
+    el("aside", {}, videos.length ? block("clips", head("Video"), el("div", { class: "pair" }, videos.map(v => clipCard(v, videos)))) : null)));
+}
+async function archivePage(day) {
+  const turn = visit;
+  if (!meta.days.some(d => d.date === day)) return show("Archive", el("div", { class: "title" }, el("h1", {}, "Archive"),
+    el("p", {}, "Every headline we have collected, by day.")), el("ul", { class: "lines" }, meta.days.map(d => el("li", {},
+      el("a", { href: "#/archive/" + d.date }, dayName(d.date)), el("span", {}, d.stories + " stories")))));
+  const issue = await load("data/archive/" + day + ".json");
+  if (turn !== visit) return;
+  const items = issue.items.filter(i => i.section !== "hindi").reverse();
+  const box = el("div", {}, listing(items, "No stories were stored that day."));
+  show(dayName(day), el("div", { class: "title" }, el("h1", {}, dayName(day)), el("p", {}, items.length + " stories, dated in UTC"),
+    el("a", { href: "#/archive" }, "All days")), box);
+}
+function aboutPage() {
+  const broken = meta.problems.filter(p => p.section !== "hazards");
+  show("Sources and how it works", el("div", { class: "title" }, el("h1", {}, "Sources and how it works")),
+    el("div", { class: "prose" },
+      el("h2", {}, "Where the news comes from"),
+      el("p", {}, "We read " + meta.counts.feeds + " public news feeds and " + meta.counts.channels + " official video channels. Each country page uses outlets based in that country."),
+      el("h2", {}, "How top stories are chosen"),
+      el("p", {}, "Software groups reports about the same event, even when outlets word their headlines differently. A story ranks higher when more separate outlets report it and when it is recent. Your own country counts more in your edition. Nobody can pay for a place."),
+      el("h2", {}, "How search works"),
+      el("p", {}, "Search covers headlines and extracts from the last three days, and older days when you ask for them. It treats different spellings as one, so 500 bn dollars finds $500 billion and U.S. finds America. It forgives small typing mistakes, and puts close, recent and widely reported matches first."),
+      el("h2", {}, "What to keep in mind"),
+      el("p", {}, "Grouping and ranking are automatic and can be wrong. Read the original report before relying on a detail."),
+      el("h2", {}, "This edition"),
+      el("p", {}, "Updated " + fullDate(meta.generated) + ". " + (broken.length ? "Not responding this time: " + [...new Set(broken.map(p => p.source))].join(", ") + "." : "Every source responded.")),
+      meta.countries.filter(c => c.sources.length).map(c => [el("h3", {}, c.name), el("p", {}, c.sources.join(", "))])));
+}
+function savedPage() {
+  show("Saved", el("div", { class: "title" }, el("h1", {}, "Saved stories"), el("p", {}, "Kept in this browser only.")),
+    listing(saved(), "Nothing saved yet. Choose Save under any story to keep it here."));
+}
+
+// ---------- search ----------
+const SAME = { american: "us", america: "us", usa: "us", britain: "uk", british: "uk", indian: "india", chinese: "china",
+  russian: "russia", ukrainian: "ukraine", european: "eu", europe: "eu", pakistani: "pakistan", japanese: "japan", german: "germany",
+  french: "france", canadian: "canada", australian: "australia", emirates: "uae", pact: "deal", agreement: "deal", accord: "deal", treaty: "deal",
+  signed: "sign", signing: "sign", inks: "sign", killed: "death", dead: "death", dies: "death", died: "death", shares: "stock", share: "stock",
+  layoff: "job", layoffs: "job", hiring: "job", quake: "earthquake", narendra: "modi", govt: "government", salaries: "salary", salarie: "salary" };
+const SKIP = new Set(("a an and are as at be but by can did do does for from had has have how i in into is it its me my new news latest of on or our " +
+  "out show tell that the their them this to today was were what when where which who why will with you your about yesterday dollar rupee please between").split(" "));
+function words(text) {
+  const plain = text.toLowerCase().replace(/\bu\.\s?s\.?(a\.?)?|\bunited states( of america)?\b/g, " us ").replace(/\bu\.\s?k\.?|\bunited kingdom\b/g, " uk ")
+    .replace(/\be\.u\.|\beuropean union\b/g, " eu ").replace(/\bfta\b|\bfree trade agreement\b/g, " trade deal ")
+    .replace(/\bunited arab emirates\b/g, " uae ").replace(/(?:us|rs\.?|s|a|c)?\s?[$₹€£]\s?(?=\d)/g, " ").replace(/(\d),(?=\d{3})/g, "$1")
+    .replace(/(\d+(?:\.\d+)?)[\s-]*(billion|bn|b)\b/g, "$1bn ").replace(/(\d+(?:\.\d+)?)[\s-]*(trillion|tn)\b/g, "$1tn ")
+    .replace(/(\d+(?:\.\d+)?)[\s-]*(million|mn|m)\b/g, "$1mn ").replace(/\bartificial intelligence\b/g, " ai ").replace(/['’]s\b/g, "");
+  return (plain.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}.]*/gu) || []).map(w => {
+    w = w.replace(/\.+$/, "");
+    w = SAME[w] || w;
+    if (w.length > 4 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+    return SAME[w] || w;
+  }).filter(w => !SKIP.has(w));
+}
+function oneAway(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, slips = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++slips > 1) return false;
+    if (a.length === b.length && a[i] === b[j + 1] && a[i + 1] === b[j]) { i += 2; j += 2; continue; }
+    if (a.length >= b.length) i++;
+    if (b.length >= a.length) j++;
+  }
+  return slips + (a.length - i) + (b.length - j) <= 1;
+}
+const index = { rows: [], count: new Map(), seen: new Set(), days: new Set() };
+function addRows(rows) {
+  for (const r of rows) {
+    if (index.seen.has(r.url)) continue;
+    index.seen.add(r.url);
+    r.head = new Set(words(r.title + " " + r.source));
+    r.body = new Set(words(r.summary || ""));
+    new Set([...r.head, ...r.body]).forEach(w => index.count.set(w, (index.count.get(w) || 0) + 1));
+    index.rows.push(r);
+  }
+}
+async function readIndex() {
+  if (index.rows.length) return;
+  const data = await live("search");
+  addRows(data.rows.map(r => ({ title: r[0], source: r[1], url: r[5] === "clip" ? "https://www.youtube.com/watch?v=" + r[2] : r[2],
+    id: r[2], published: r[3], country: r[4], section: r[5], summary: r[6] })));
+}
+function find(query) {
+  const asked = [...new Set(words(query))], fixed = {};
+  const total = index.rows.length;
+  const terms = asked.map(w => {
+    if (index.count.has(w)) return [w];
+    const starts = w.length > 2 ? [...index.count.keys()].filter(k => k.startsWith(w)).slice(0, 12) : [];
+    if (starts.length) return starts;
+    const near = w.length > 3 ? [...index.count.keys()].filter(k => k[0] === w[0] && oneAway(w, k)).sort((a, b) => index.count.get(b) - index.count.get(a)) : [];
+    if (near.length) { fixed[w] = near[0]; return [near[0]]; }
+    return [w];
+  });
+  const rarity = terms.map(t => Math.log(1 + total / (1 + Math.max(...t.map(w => index.count.get(w) || 0)))));
+  const sum = rarity.reduce((a, b) => a + b, 0) || 1, now = Date.now() / 1000;
+  const score = r => {
+    let hit = 0;
+    terms.forEach((t, i) => { hit += rarity[i] * (t.some(w => r.head.has(w)) ? 1 : t.some(w => r.body.has(w)) ? 0.55 : 0); });
+    return hit / sum;
+  };
+  let found = index.rows.map(r => ({ r, fit: score(r) })).filter(x => x.fit > 0);
+  const best = Math.max(0, ...found.map(x => x.fit));
+  found = found.filter(x => x.fit >= Math.max(0.34, best * 0.62));
+  found.forEach(x => { x.rank = x.fit * 3 + 0.8 * Math.exp(-(now - x.r.published) / 129600); });
+  return { items: found.sort((a, b) => b.rank - a.rank).map(x => x.r), fixed };
+}
+async function searchPage(query) {
+  const turn = visit;
+  $("search").q.value = query;
+  const ed = await live("edition-" + home());
+  if (!query) return show("Search", el("div", { class: "title" }, el("h1", {}, "Search")), head("Trending now"),
+    el("ol", { class: "lines trend" }, ed.top.slice(0, 10).map(t => el("li", {}, el("a", { href: "#/topic/" + home() + "/" + t.stories[0].id }, t.stories[0].title),
+      el("span", {}, t.outlets + " outlets")))));
+  show("Search", el("p", { class: "note" }, "Searching…"));
+  await readIndex();
+  if (turn !== visit) return;
+  let where = "", kind = "";
+  const box = el("div"), count = el("p", {}), older = el("button", { type: "button", class: "more" }, "Search older days too");
+  const draw = () => {
+    const { items, fixed } = find(query);
+    const list = items.filter(i => (!where || i.country === where) && (!kind || (kind === "business" ? ["business", "markets", "jobs"].includes(i.section) : i.section === kind)));
+    const clips = list.filter(i => i.section === "clip").slice(0, 10).map(i => ({ ...i, id: i.url.slice(-11) }));
+    const text = list.filter(i => i.section !== "clip");
+    const place = new Map(text.slice(0, 20).map((i, n) => [i.url, 1 / (n + 2)]));
+    const worth = t => t.stories.reduce((sum, s) => sum + (place.get(s.url) || 0), 0);
+    const topic = [...ed.top].sort((a, b) => worth(b) - worth(a)).find(t => worth(t) > 0.2);
+    const swaps = Object.entries(fixed).map(([a, b]) => a + " as " + b).join(", ");
+    count.textContent = text.length + (text.length === 1 ? " story" : " stories") + (swaps ? ". Reading " + swaps : "");
+    box.replaceChildren(...[topic && !where && !kind ? el("div", { class: "best" }, topicCard(topic, home(), { size: "wide", summary: true })) : null,
+      clips.length ? clipRail("Clips", null, clips, clips.length + " found") : null,
+      kind === "clip" ? null : listing(text.slice(0, 200), "Nothing matches yet. Try fewer words, or search older days.", { image: false })].filter(Boolean));
+  };
+  older.addEventListener("click", async () => {
+    older.disabled = true;
+    older.textContent = "Loading older days…";
+    const days = meta.days.map(d => d.date).filter(d => !index.days.has(d)).slice(0, 14);
+    const files = await Promise.all(days.map(d => load("data/archive/" + d + ".json").catch(() => ({ items: [] }))));
+    files.forEach((file, n) => {
+      index.days.add(days[n]);
+      addRows(file.items.map(i => ({ ...i, country: i.country || (i.region === "India" ? "IN" : "XX"), section: i.section || i.category })));
+    });
+    older.disabled = false;
+    older.textContent = "Search older days too";
+    older.hidden = meta.days.every(d => index.days.has(d.date));
+    if (turn === visit) draw();
+  });
+  draw();
+  show(query, el("div", { class: "title results" }, el("h1", {}, "Results for “" + query + "”"), count),
+    el("div", { class: "filters" }, chips([["", "Everything"], ["business", "Business"], ["gov", "Gov"], ["clip", "Clips"]], "", v => { kind = v; draw(); }),
+      countrySelect("", v => { where = v; draw(); }, "All countries")), box, older,
+    el("p", { class: "wider" }, "Not here? ", el("a", { href: "https://news.google.com/search?q=" + encodeURIComponent(query), target: "_blank", rel: "noopener" }, "Search the wider web")));
+}
+
+// ---------- start ----------
+function choose(code) {
+  store.set("edition", code);
+  $("edition").value = code;
+  paintStrip();
+  if (location.hash === "#/" || !location.hash) route(); else location.hash = "#/";
+}
+async function paintStrip() {
+  const code = home(), ed = await live("edition-" + code).catch(() => null);
+  if (ed) stripSymbols[code] = ed.symbols;
+  strip();
 }
 function failed(err) {
   console.error(err);
-  main.replaceChildren(el("p", { class: "note" },
-    "The news file did not load. Check your connection, then reload the page."));
+  show("", el("p", { class: "note" }, "The news did not load. Check your connection, then reload the page."));
 }
-function use(data) {
-  paper = data;
-  byId = new Map(data.items.map(i => [i.id, i]));
-  masthead();
+function route() {
+  if (!meta) return;
+  visit++;
+  const [, page = "", one = "", two = ""] = location.hash.split("/").map(decodeURIComponent);
+  document.querySelectorAll("#nav a, .dock a").forEach(a =>
+    a.getAttribute("href") === "#/" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (page !== "search") $("search").q.value = "";
+  const code = one ? country(one).code : home();
+  const pages = { "": () => editionPage(home(), true), country: () => editionPage(code, false), business: () => businessPage(code),
+    markets: marketsPage, gov: () => govPage(code), clips: () => clipsPage(code), countries: countriesPage, topic: () => topicPage(one, two),
+    search: () => searchPage(one.trim()), archive: () => archivePage(one), saved: savedPage, about: aboutPage };
+  const run = pages[page] || (TITLES[page] ? () => sectionPage(page) : pages[""]);
+  Promise.resolve().then(run).catch(failed);
+}
+function begin(data) {
+  meta = data;
+  cache.clear();
+  Object.assign(index, { rows: [], count: new Map(), seen: new Set(), days: new Set() });
+  $("edition").replaceChildren(...meta.countries.map(c => el("option", { value: c.code }, c.name)));
+  $("edition").value = home();
+  $("updated").textContent = "Updated " + fullDate(meta.generated);
+  paintStrip();
   route();
 }
-
-$("nav").append(el("a", { href: "#/" }, "Front page"),
-  ...Object.keys(SECTIONS).map(k => el("a", { href: "#/section/" + k }, SHORT[k] || SECTIONS[k])));
+$("nav").append(...NAV.map(([key, name]) => el("a", { href: "#/" + key }, name)));
+$("edition").addEventListener("change", e => choose(e.target.value));
 $("search").addEventListener("submit", e => {
   e.preventDefault();
-  const q = new FormData(e.target).get("q").trim();
-  location.hash = q ? "#/search/" + encodeURIComponent(q) : "#/";
+  location.hash = "#/search/" + encodeURIComponent(e.target.q.value.trim());
 });
 function setTheme(night) {
   document.documentElement.dataset.theme = night ? "night" : "day";
-  $("theme").textContent = night ? "Day edition" : "Night edition";
+  $("theme").textContent = night ? "Light" : "Dark";
 }
 setTheme(store.get("night", false));
 $("theme").addEventListener("click", () => {
@@ -421,21 +626,10 @@ $("theme").addEventListener("click", () => {
   store.set("night", night);
 });
 addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
-countClips();
-
 let waiting = null;
-$("fresh").addEventListener("click", () => {
-  $("fresh").hidden = true;
-  use(waiting);
-  scrollTo(0, 0);
-});
-setInterval(async () => {
-  try {
-    const data = await load("data/latest.json");
-    if (paper && data.generated > paper.generated) { waiting = data; $("fresh").hidden = false; }
-  } catch { /* offline: keep the current edition */ }
-}, 10 * 60 * 1000);
-
-Promise.all([load("data/latest.json"),
-  fetch("assets/world-path.txt").then(r => r.ok ? r.text() : "").catch(() => "")])
-  .then(([data, path]) => { worldPath = path; use(data); }).catch(failed);
+$("fresh").addEventListener("click", () => { $("fresh").hidden = true; begin(waiting); scrollTo(0, 0); });
+const getMeta = () => fetch("data/live/meta.json?t=" + Math.floor(Date.now() / 60000)).then(r => { if (!r.ok) throw new Error("meta " + r.status); return r.json(); });
+setInterval(() => getMeta().then(data => {
+  if (meta && data.generated > meta.generated) { waiting = data; $("fresh").hidden = false; }
+}).catch(() => { /* offline: keep what is on screen */ }), 5 * 60 * 1000);
+getMeta().then(begin).catch(failed);

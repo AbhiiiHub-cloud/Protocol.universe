@@ -3,50 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Protocol.Universe, the last 24 hours of world news</title>
-<meta name="description" content="A newspaper that rebuilds itself every hour: world, business, markets, people, sport, nature and science headlines from the last 24 hours.">
+<title>Protocol.Universe: business, government and world news by country</title>
+<meta name="description" content="The news that matters at work, by country. Business, markets, official government releases, clips and full coverage from more than 100 trusted outlets.">
 <meta property="og:title" content="Protocol.Universe">
-<meta property="og:description" content="The last 24 hours of world news, in one paper.">
-<meta name="theme-color" content="#efeeea">
+<meta property="og:description" content="Business, government and world news by country, with full coverage from trusted outlets.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1a2fb8">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Newsreader:ital,opsz,wght@0,6..72,400..800;1,6..72,400..600&family=UnifrakturCook:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the news</a>
 
-<header class="mast">
-  <div class="folio">
-    <span id="today"></span>
-    <span id="updated"></span>
-    <span class="tools">
-      <a href="#/archive">Back issues</a>
-      <a href="#/saved">Clippings <span id="saved-count"></span></a>
-      <button type="button" id="theme">Night edition</button>
-    </span>
+<header class="top">
+  <div class="bar">
+    <div class="wrap">
+      <a class="brand" href="#/" aria-label="Protocol.Universe home">Protocol<i></i>Universe</a>
+      <form id="search" role="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg>
+        <input type="search" name="q" placeholder="Search news, companies, people" aria-label="Search" autocomplete="off">
+      </form>
+      <label class="edition"><span>Edition</span>
+        <select id="edition" aria-label="Choose your country edition"></select></label>
+      <button type="button" id="theme" aria-label="Switch between light and dark"></button>
+    </div>
   </div>
-  <div class="nameplate">
-    <div class="ear" id="ear-left"></div>
-    <a class="name" href="#/" aria-label="Protocol.Universe front page">Protocol.Universe</a>
-    <div class="ear" id="ear-right"></div>
-  </div>
-  <nav class="sections" aria-label="Sections">
-    <div id="nav"></div>
-    <form id="search" role="search">
-      <input type="search" name="q" placeholder="Search the last 24 hours" aria-label="Search the last 24 hours">
-    </form>
-  </nav>
+  <nav class="wrap" id="nav" aria-label="Sections"></nav>
 </header>
+<div class="strip"><div class="wrap" id="strip" tabindex="0" role="region" aria-label="Market prices"></div></div>
+<button type="button" id="fresh" hidden>New stories are in. Show them</button>
 
-<button type="button" id="fresh" hidden>A newer edition is ready. Read it</button>
-<main id="main" tabindex="-1"><p class="note">Setting the front page…</p></main>
+<main id="main" class="wrap" tabindex="-1"><p class="note">Loading the latest news…</p></main>
 
-<footer class="imprint">
-  <p id="health"></p>
-  <p>Headlines and short extracts belong to the publishers named beside them; every headline opens the original report. Stories are grouped by software, so check the original before relying on a detail. Market prices can be delayed and are not investment advice. Earthquakes: USGS. Disaster alerts: GDACS. Volcanoes: NASA EONET.</p>
+<footer>
+  <div class="wrap">
+    <div><a class="brand" href="#/">Protocol<i></i>Universe</a><p id="updated"></p></div>
+    <nav aria-label="More">
+      <a href="#/countries">All countries</a><a href="#/saved">Saved stories</a>
+      <a href="#/archive">Archive</a><a href="#/about">Sources and how it works</a>
+    </nav>
+    <p>Headlines, extracts and photos belong to the publishers named beside them, and every headline opens the original report. Clips play from each broadcaster's own YouTube channel. Market prices can be delayed and are not investment advice.</p>
+  </div>
 </footer>
+
+<nav class="dock" aria-label="Quick links">
+  <a href="#/">Home</a><a href="#/business">Business</a><a href="#/clips">Clips</a><a href="#/gov">Gov</a><a href="#/countries">Countries</a>
+</nav>
+
+<dialog id="player" aria-label="Clip player">
+  <div class="screen"></div>
+  <div class="under"><h2></h2><p></p>
+    <div><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next clip</button><button type="button" data-go="0">Close</button></div>
+  </div>
+</dialog>
 <script src="script.js" defer></script>
 </body>
 </html>
