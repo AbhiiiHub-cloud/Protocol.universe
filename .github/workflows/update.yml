@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir _site
           mkdir -p _site/data/archive
-          cp -r index.html styles.css script.js assets _site/
+          cp -r index.html styles.css script.js globe.js assets _site/
           cp -r data/live _site/data/
           cp data/archive/index.json _site/data/archive/
           ls data/archive/20*.json | tail -n 400 | xargs -I{} cp {} _site/data/archive/

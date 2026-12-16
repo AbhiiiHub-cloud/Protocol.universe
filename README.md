@@ -31,6 +31,7 @@ No API keys, no database and no server to run.
 | scripts/topics.py | Grouping and ranking events |
 | scripts/update_news.py | Puts the editions together |
 | index.html, styles.css, script.js, assets/ | The website, including search |
+| globe.js | The header globe: live day and night, and a point for every country edition |
 | tests/ | Checks that run before every update |
 
 ## How often it updates

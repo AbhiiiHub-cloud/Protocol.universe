@@ -689,6 +689,9 @@ function route() {
   document.querySelectorAll("#nav a, .dock a").forEach(a =>
     a.getAttribute("href") === "#/" + page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (page !== "search") $("search").q.value = "";
+  document.documentElement.dataset.page = page || "home";
+  globe.measure();
+  globe.set(meta.countries, one && ["country", "gov", "business", "clips"].includes(page) ? country(one).code : home());
   const code = one ? country(one).code : home();
   const pages = { "": () => editionPage(home(), true), country: () => editionPage(code, false), business: () => businessPage(code),
     markets: marketsPage, gov: () => govPage(code), clips: () => clipsPage(one || home(), two), countries: countriesPage, topic: () => topicPage(one, two),
