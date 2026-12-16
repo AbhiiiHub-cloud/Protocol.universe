@@ -7,7 +7,8 @@ broadcasters, official government releases and YouTube news channels.
 
 ## How it works
 
-1. GitHub Actions runs scripts/update_news.py up to three times an hour (.github/workflows/update.yml).
+1. .github/workflows/timer.yml waits 30 minutes, starts an update, then starts itself again.
+   Each update (.github/workflows/update.yml) runs scripts/update_news.py.
 2. The script reads every feed and channel, market prices and disaster alerts.
 3. scripts/topics.py groups reports about the same event, however each outlet words it,
    and ranks events by how many separate outlets report them.
@@ -31,6 +32,12 @@ No API keys, no database and no server to run.
 | scripts/update_news.py | Puts the editions together |
 | index.html, styles.css, script.js, assets/ | The website, including search |
 | tests/ | Checks that run before every update |
+
+## How often it updates
+
+Settings, Environments, news-timer, Wait timer sets the minutes between updates. Every update
+also checks that the timer is running and restarts it if not. To pause updates, open Actions,
+select News timer and Update the paper, and choose Disable workflow on each.
 
 ## Run it yourself
 

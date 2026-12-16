@@ -1,0 +1,40 @@
+name: News timer
+
+# GitHub often skips scheduled runs, above all in new repositories. This timer does not
+# use the schedule. The job waits for the news-timer environment (Settings, Environments,
+# news-timer, Wait timer), and no machine runs while it waits. Then it starts the next
+# timer and an update. To change how often the news updates, change that wait time.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: timer
+  cancel-in-progress: false
+
+jobs:
+  wait:
+    name: Wait, then update
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: news-timer
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check that the wait really happened
+        run: |
+          began=$(gh run view "$GITHUB_RUN_ID" --json createdAt -q .createdAt)
+          waited=$(( $(date +%s) - $(date -d "$began" +%s) ))
+          echo "Waited $waited seconds"
+          if [ "$waited" -lt 240 ]; then
+            echo "::error::The news-timer environment has no wait timer, so this stops here to avoid a fast loop."
+            exit 1
+          fi
+      - name: Start the next timer
+        run: for n in 1 2 3; do gh workflow run timer.yml --ref main && break || sleep 20; done
+      - name: Start an update
+        run: for n in 1 2 3; do gh workflow run update.yml --ref main && break || sleep 20; done
