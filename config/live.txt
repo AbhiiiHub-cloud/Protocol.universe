@@ -1,0 +1,48 @@
+# Live TV:  country | here or youtube | channel name | channel id | language (if not English)
+# here: the channel lets other sites show its stream. youtube: it does not, so we link to it.
+XX | here | Al Jazeera English | UCNye-wNBqNL5ZzHSJj3l8Bg
+XX | here | euronews | UCSrZ3UV4jOidv8ppoVuvW9Q
+XX | here | TRT World | UC7fWeaHhqgM4Ry-RMpM2YYw
+XX | youtube | WION | UC_gUM8rL-Lrg6O3adPW9K1g
+IN | youtube | CNBC-TV18 | UCmRbHAgG2k2vDUvb3xsEunQ
+IN | youtube | NDTV | UCZFMm1mMw0F81Z37aaEzTUA
+IN | youtube | India Today | UCYPvAwZP8pZhSMW8qs7cVCw
+IN | youtube | Republic World | UCwqusr8YDwM-3mEYTDeJHzw
+IN | youtube | Times Now | UC6RJ7-PaXg6TIH2BzZfTV7w
+IN | youtube | CNN-News18 | UCef1-8eOpJgud7szVPlZQAQ
+IN | youtube | ET Now | UCI_mwTKUhicNzFrhm33MzBQ
+IN | youtube | Sansad TV | UCISgnSNwqQ2i8lhCun3KtQg
+IN | youtube | Aaj Tak | UCt4t-jeY85JegMlZ-E5UWtA | hi
+IN | youtube | ABP News | UCRWFSbif-RFENbBrSiez1DA | hi
+IN | youtube | NDTV India | UC9CYT9gSNLevX5ey2_6CK0Q | hi
+IN | youtube | Sun News | UCYlh4lH762HvHt6mmiecyWQ | ta
+IN | youtube | Puthiya Thalaimurai | UCmyKnNRH0wH-r8I-ceP-dsg | ta
+IN | youtube | Polimer News | UC8Z-VjXBtDJTvq6aqkIskPg | ta
+IN | youtube | Thanthi TV | UC-JFyL0zDFOsPMpuWu39rPA | ta
+IN | youtube | TV9 Telugu | UCPXTXMecYqnRKNdqdVOGSFg | te
+IN | youtube | NTV Telugu | UCumtYpCY26F6Jr3satUgMvA | te
+IN | youtube | TV9 Kannada | UC8dnBi4WUErqYQHZ4PfsLTg | kn
+IN | here | Asianet News | UCf8w5m0YsRa8MHQ5bwSGmbw | ml
+IN | here | MediaOne | UC-f7r46JhYv78q5pGrO6ivA | ml
+IN | here | 24 News | UCup3etEdjyF1L3sRbU-rKLw | ml
+IN | youtube | ABP Majha | UCH7nv1A9xIrAifZJNvt7cgA | mr
+IN | youtube | ABP Ananda | UCv3rFzn-GHGtqzXiaq3sWNg | bn
+US | here | Bloomberg Television | UCIALMKvObZNtJ6AmdCLP7Lg
+US | here | NBC News NOW | UCeY0bbntWzzVIaj2z3QigXg
+US | here | CBS News | UC8p1vwvWtl6T73JiExfWs1g
+US | youtube | ABC News | UCBi2mrWuNuyYy4gbM6fU18Q
+US | youtube | LiveNOW from FOX | UCJg9wBPyKMNA5sRDnvzmkdg
+GB | youtube | Sky News | UCoMdktPbSTixAyNGwb-UYkQ
+GB | youtube | GB News | UC0vn8ISa4LKMunLbzaXLnOQ
+AU | here | ABC News Australia | UCVgO39Bk5sMo66-6o6Spn6Q
+SG | here | CNA | UC83jt4dlz1Gjl58fzQrrKZg
+DE | here | DW News | UCknLrEdhRCp1aegoMqRaCZg
+FR | here | FRANCE 24 English | UCQfwfsi5VrQ8yKZ-UWmAEFg
+JP | here | NHK WORLD-JAPAN | UCSPEjw8F2nQDtmUKPFNF7_A
+KR | youtube | YTN | UChlgI3UHCOnwUGzWzbJ3H5w | ko
+NG | here | Arise News | UCyEJX-kSj0kOOCS7Qlq2G7g
+NG | youtube | Channels Television | UCEXGDNclvmg6RW0vipJYsTQ
+KE | youtube | Citizen TV | UChBQgieUidXV1CmDxSdRm3g
+ZA | youtube | SABC News | UC8yH-uI81UUtEMDsowQyx1g
+PH | youtube | ANC 24/7 | UCvi6hEzLM-Z_unKPSuuzKvg
+SA | youtube | Al Arabiya English | UCIZJ9a6P_nxCFJTmL0gh_IQ

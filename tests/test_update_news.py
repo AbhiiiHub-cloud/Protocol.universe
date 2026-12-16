@@ -76,6 +76,11 @@ class Collector(unittest.TestCase):
         for feed in feeds.load_channels():
             self.assertIn(feed["country"], codes)
             self.assertRegex(feed["channel"], r"^UC[\w-]{22}$")
+        seen = [c["channel"] for c in feeds.load_channels()]
+        self.assertEqual(len(seen), len(set(seen)), "a channel is listed twice")
+        for channel in feeds.load_live():
+            self.assertIn(channel["country"], codes)
+            self.assertRegex(channel["channel"], r"^UC[\w-]{22}$")
 
 
 if __name__ == "__main__":

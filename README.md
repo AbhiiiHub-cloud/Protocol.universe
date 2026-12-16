@@ -1,6 +1,6 @@
 # Protocol.Universe
 
-Business, government and world news by country, at https://abhiiihub-cloud.github.io/Protocol.universe/
+What moved your world in the past 24 hours. Business, government and world news by country, at https://abhiiihub-cloud.github.io/Protocol.universe/
 
 23 country editions plus an international one. Each uses that country's own newspapers,
 broadcasters, official government releases and YouTube news channels.
@@ -20,7 +20,8 @@ No API keys, no database and no server to run.
 | Path | What it holds |
 | --- | --- |
 | config/sources.txt | News and government feeds by country. Edit to add or remove one |
-| config/channels.txt | Official YouTube channels by country |
+| config/channels.txt | Official YouTube channels by country, with local-language ones |
+| config/live.txt | Live TV channels, and whether each allows its stream on other sites |
 | config/countries.json | Countries, their time zones and market symbols |
 | data/archive/YYYY-MM-DD.json | Every story and clip of that day (UTC), kept for good |
 | data/prices.json | Last known market prices |
@@ -45,6 +46,7 @@ No API keys, no database and no server to run.
 - Clips are played by YouTube from each broadcaster's own channel. No video is downloaded.
 - The gov section takes official bodies only. India's PIB website blocks automated readers,
   so its news comes from the PIB and PMO video channels.
+- The site keeps 48 hours of news so that every time zone sees a full day.
 - After four days an archived story keeps its headline, source and link, to save space.
 - The market feed is unofficial and can be delayed or stop. If it fails, the last price stays.
 - If more than half of the feeds fail, the run fails and the last good edition stays online.

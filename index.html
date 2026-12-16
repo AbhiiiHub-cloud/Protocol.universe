@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Protocol.Universe: business, government and world news by country</title>
-<meta name="description" content="The news that matters at work, by country. Business, markets, official government releases, clips and full coverage from more than 100 trusted outlets.">
-<meta property="og:title" content="Protocol.Universe">
+<title>Protocol.Universe: what moved your world in the past 24 hours</title>
+<meta name="description" content="What moved your world in the past 24 hours, by country. Business, markets, official government releases, clips and full coverage from more than 100 trusted outlets.">
+<meta property="og:title" content="Protocol.Universe: what moved your world in the past 24 hours">
 <meta property="og:description" content="Business, government and world news by country, with full coverage from trusted outlets.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1a2fb8">
@@ -21,7 +21,7 @@
 <header class="top">
   <div class="bar">
     <div class="wrap">
-      <a class="brand" href="#/" aria-label="Protocol.Universe home">Protocol<i></i>Universe</a>
+      <a class="brand" href="#/" aria-label="Protocol.Universe home"><span>Protocol<i></i>Universe</span><small>What moved your world in the past 24 hours</small></a>
       <form id="search" role="search">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg>
         <input type="search" name="q" placeholder="Search news, companies, people" aria-label="Search" autocomplete="off">
@@ -54,10 +54,8 @@
 </nav>
 
 <dialog id="player" aria-label="Clip player">
-  <div class="screen"></div>
-  <div class="under"><h2></h2><p></p>
-    <div><button type="button" data-go="-1">Previous</button><button type="button" data-go="1">Next clip</button><button type="button" data-go="0">Close</button></div>
-  </div>
+  <button type="button" class="shut">Close</button>
+  <div class="watchbox"></div>
 </dialog>
 <script src="script.js" defer></script>
 </body>

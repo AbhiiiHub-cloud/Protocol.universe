@@ -210,35 +210,64 @@ def load_sources():
 
 
 def load_channels():
-    return [dict(country=c, section=s, source=n, channel=i)
+    return [dict(country=c, section=s, source=n, channel=i[:24], lang=i[24:].strip(" |"))
             for c, s, n, i in rows("channels.txt")]
+
+
+def load_live():
+    """Live TV. Channels marked here allow other sites to show their stream."""
+    return [dict(country=c, here=h == "here", source=n, channel=i[:24],
+                 lang=i[24:].strip(" |")) for c, h, n, i in rows("live.txt")]
 
 
 def load_countries():
     return json.loads((ROOT / "config/countries.json").read_text("utf-8"))
 
 
+def describe(text, title):
+    """The first useful lines of a video description, without links or adverts."""
+    good = []
+    for line in (text or "").splitlines():
+        line = re.sub(r"#\w+", "", clean(line)).strip(" -|")
+        if re.search(r"https?:|www\.|subscribe|follow us|download|whatsapp|telegram|"
+                     r"^about |watch live|click here|instagram|facebook|©", line, re.I):
+            if good:
+                break
+            continue
+        stuffed = line.count("|") > 1 or line.count(",") * 18 > len(line)
+        if len(line) > 40 and not stuffed and line.lower() != title.lower():
+            good.append(line)
+        if len(" ".join(good)) > 260:
+            break
+    return clean(" ".join(good), 260)
+
+
 def fetch_channel(feed, now):
     """Newest videos of one official channel; Shorts are marked short."""
     space = {"a": "http://www.w3.org/2005/Atom",
-             "y": "http://www.youtube.com/xml/schemas/2015"}
+             "y": "http://www.youtube.com/xml/schemas/2015",
+             "m": "http://search.yahoo.com/mrss/"}
     found = []
     try:
         root = ET.fromstring(get("https://www.youtube.com/feeds/videos.xml?channel_id="
                                  + feed["channel"], 3))
         for entry in root.findall("a:entry", space):
             title = clean(entry.findtext("a:title", "", space))
-            title = re.sub(r"\s+[•|｜]\s.*$", "", title) if len(title) > 40 else title
+            title = re.sub(r"\s+[•|｜]\s.*$", "", title) if len(title) > 40 and not feed["lang"] else title
+            title = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]", "", title)
             title = re.sub(r"\s+", " ", re.sub(r"#\w+", "", title)).strip(" |-")
             video = entry.findtext("y:videoId", "", space)
             stamp = when(entry.findtext("a:published", "", space))
             if not stamp or len(title) < 12 or not re.fullmatch(r"[\w-]{11}", video):
                 continue
             link = entry.find("a:link", space)
+            views = entry.find(".//m:statistics", space)
             found.append({
                 "id": video, "title": clean(title, 140), "source": feed["source"],
                 "country": feed["country"], "section": feed["section"],
-                "published": min(stamp, now),
+                "published": min(stamp, now), "lang": feed["lang"],
+                "summary": describe(entry.findtext(".//m:description", "", space), title),
+                "views": int(views.get("views") or 0) if views is not None else 0,
                 "short": link is not None and "/shorts/" in link.get("href", "")})
         return feed, found, None if found else "no videos"
     except Exception as err:

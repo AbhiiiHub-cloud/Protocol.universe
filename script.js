@@ -47,6 +47,13 @@ function ago(sec) {
   if (min < 60 * 24) return Math.round(min / 60) + " hr ago";
   return new Date(sec * 1000).toLocaleDateString([], { day: "numeric", month: "short" });
 }
+// The time on the wall in a country, from its first listed time zone.
+function clockIn(c) {
+  if (!c.zones) return "";
+  const zone = c.zones[0];
+  return new Date().toLocaleTimeString([], { timeZone: zone, weekday: "short", hour: "numeric", minute: "2-digit" }) +
+    " in " + zone.split("/").pop().replace(/_/g, " ");
+}
 const dayName = iso => new Date(iso + "T12:00:00Z").toLocaleDateString([], {
   weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 async function load(path) {
@@ -68,7 +75,7 @@ function guess() {
 function show(title, ...content) {
   main.replaceChildren(...content.flat(3).filter(Boolean));
   document.title = title ? title + " | Protocol.Universe"
-    : "Protocol.Universe: business, government and world news by country";
+    : "Protocol.Universe: what moved your world in the past 24 hours";
 }
 
 // ---------- stories ----------
@@ -172,48 +179,103 @@ function strip() {
 const stripSymbols = {};
 
 // ---------- clips ----------
-let queue = [], at = 0;
+const LANGS = { hi: "Hindi", ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam", mr: "Marathi", bn: "Bengali",
+  gu: "Gujarati", pa: "Punjabi", ar: "Arabic", de: "German", fr: "French", ja: "Japanese", ko: "Korean", ms: "Malay",
+  tl: "Filipino", pt: "Portuguese" };
+const DEPTH = /explain|analysis|interview|in full|full (speech|episode|interview|debate)|debate|documentary|podcast|deep dive|what it means|why |how /i;
+const compact = n => new Intl.NumberFormat([], { notation: "compact" }).format(n);
 function thumb(clip) {
   const base = "https://i.ytimg.com/vi/" + clip.id + "/";
-  const img = el("img", { src: base + (clip.short ? "oar2.jpg" : "hqdefault.jpg"), alt: "", loading: "lazy" });
-  img.addEventListener("error", () => { if (!img.src.endsWith("hqdefault.jpg")) img.src = base + "hqdefault.jpg"; });
+  const img = el("img", { src: base + (clip.short ? "oar2.jpg" : "hq720.jpg"), alt: "", loading: "lazy" });
+  const fall = () => { if (!img.src.endsWith("hqdefault.jpg")) img.src = base + "hqdefault.jpg"; };
+  img.addEventListener("error", fall);
+  img.addEventListener("load", () => { if (img.naturalWidth <= 120) fall(); });
   return img;
 }
-function clipCard(clip, list) {
+const clipFacts = clip => clip.source + (clip.lang ? " (" + (LANGS[clip.lang] || clip.lang) + ")" : "") + ", " + ago(clip.published) +
+  (clip.views > 999 ? ", " + compact(clip.views) + " views" : "");
+const clipText = clip => clip.summary || (clip.about && clip.about.summary) || "";
+function clipCard(clip, list, text) {
   return el("button", { type: "button", class: "clip" + (clip.short ? " tall" : ""), onclick: () => play(list, list.indexOf(clip)) },
-    el("span", { class: "frame" }, thumb(clip), el("i", {})),
-    el("b", {}, clip.title), el("span", {}, clip.source + ", " + ago(clip.published)));
+    el("span", { class: "frame" }, thumb(clip), el("i", {})), el("b", { lang: clip.lang || null }, clip.title),
+    text && clipText(clip) ? el("span", { class: "why", lang: clip.lang || null }, clipText(clip)) : null,
+    el("span", { class: "facts" }, clipFacts(clip)));
 }
 function clipRail(title, link, clips, text) {
   if (!clips.length) return null;
   return block("clips", head(title, link, text || "All clips"),
     el("div", { class: "rail", tabindex: "0", role: "region", "aria-label": title }, clips.map(c => clipCard(c, clips))));
 }
-function play(list, index) {
-  queue = list; at = index;
-  const clip = queue[at], box = $("player");
-  box.className = clip.short ? "tall" : "";
-  box.querySelector(".screen").replaceChildren(el("iframe", { title: clip.title,
-    src: "https://www.youtube-nocookie.com/embed/" + clip.id + "?autoplay=1&playsinline=1&rel=0",
-    allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowfullscreen: true,
-    referrerpolicy: "strict-origin-when-cross-origin" }));
-  box.querySelector("h2").textContent = clip.title;
-  box.querySelector("p").replaceChildren(clip.source + ", " + ago(clip.published) + ". ",
-    el("a", { href: "https://www.youtube.com/watch?v=" + clip.id, target: "_blank", rel: "noopener" }, "Watch on YouTube"));
-  box.querySelector("[data-go='-1']").disabled = at === 0;
-  box.querySelector("[data-go='1']").disabled = at === queue.length - 1;
-  if (!box.open) box.showModal();
+// Puts one clip in a box, with its story beside it and the next clips below.
+function showClip(box, list, at, start) {
+  const clip = list[at], go = n => showClip(box, list, n, true);
+  const source = clip.channel ? "live_stream?channel=" + clip.channel + "&" : clip.id + "?";
+  const screen = start ? el("iframe", { title: clip.title, src: "https://www.youtube-nocookie.com/embed/" + source + "autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=" + encodeURIComponent(location.origin),
+    onload: e => e.target.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"),
+    allow: "autoplay; encrypted-media; picture-in-picture; fullscreen", allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin" })
+    : el("button", { type: "button", class: "frame", "aria-label": "Play: " + clip.title, onclick: () => go(at) }, thumb(clip), el("i", {}));
+  const about = clip.about, next = list.slice(at + 1, at + 6);
+  box.className = "watchbox" + (clip.short ? " tall" : "");
+  box.go = step => { if (list[at + step]) go(at + step); };
+  box.replaceChildren(el("div", { class: "screen" }, screen), el("div", { class: "info" },
+    el("h2", { lang: clip.lang || null }, clip.title),
+    el("p", { class: "facts" }, clip.channel ? "Live now, if the channel is on air" : clipFacts(clip)),
+    clipText(clip) ? el("p", { class: "why", lang: clip.lang || null }, clipText(clip)) : null,
+    about ? el("p", { class: "read" }, "Read the story: ", el("a", { href: safe(about.url), target: "_blank", rel: "noopener" }, about.title),
+      " " + about.source + (about.outlets > 2 ? ". Also covered by " + (about.outlets - 1) + " other outlets" : "")) : null,
+    el("p", { class: "go" }, el("button", { type: "button", disabled: at === 0, onclick: () => go(at - 1) }, "Previous"),
+      el("button", { type: "button", disabled: at === list.length - 1, onclick: () => go(at + 1) }, "Next clip"),
+      el("a", { href: clip.channel ? "https://www.youtube.com/channel/" + clip.channel + "/live" : "https://www.youtube.com/watch?v=" + clip.id,
+        target: "_blank", rel: "noopener" }, "Open on YouTube")),
+    next.length ? el("ol", { class: "next", "aria-label": "Up next" }, next.map((c, n) => el("li", {}, el("button", { type: "button", onclick: () => go(at + 1 + n) },
+      c.channel ? null : el("span", { class: "frame" }, thumb({ ...c, short: false })), el("b", { lang: c.lang || null }, c.title),
+      el("span", { class: "facts" }, c.source))))) : null));
 }
-$("player").addEventListener("click", e => {
-  const go = e.target.dataset.go;
-  if (e.target === $("player") || go === "0") $("player").close();
-  else if (go) play(queue, at + Number(go));
+// Some broadcasters block playback on other sites. Then offer YouTube instead of a dead screen.
+addEventListener("message", e => {
+  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+  let data = {};
+  try { data = JSON.parse(e.data); } catch { return; }
+  if (data.event !== "onError") return;
+  const frame = [...document.querySelectorAll(".screen iframe")].find(f => f.contentWindow === e.source);
+  if (!frame) return;
+  const link = frame.closest(".watchbox").querySelector(".go a").href;
+  frame.replaceWith(el("div", { class: "blocked" }, el("p", {}, "This broadcaster only plays this video on YouTube."),
+    el("a", { href: link, target: "_blank", rel: "noopener" }, "Watch on YouTube")));
 });
+function play(list, index) {
+  showClip($("player").querySelector(".watchbox"), list, index, true);
+  if (!$("player").open) $("player").showModal();
+}
+$("player").addEventListener("click", e => { if (e.target === $("player") || e.target.className === "shut") $("player").close(); });
 $("player").addEventListener("keydown", e => {
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-  if (step && queue[at + step]) { e.preventDefault(); play(queue, at + step); }
+  if (step) { e.preventDefault(); $("player").querySelector(".watchbox").go(step); }
 });
-$("player").addEventListener("close", () => $("player").querySelector(".screen").replaceChildren());
+$("player").addEventListener("close", () => $("player").querySelector(".watchbox").replaceChildren());
+
+// Much-watched and recent first, with no channel filling the page.
+function hottest(clips, perSource) {
+  const tally = {}, heat = v => (v.views || 50) / Math.pow((Date.now() / 1000 - v.published) / 3600 + 3, 1.3);
+  return [...clips].sort((a, b) => heat(b) - heat(a)).filter(v => (tally[v.source] = (tally[v.source] || 0) + 1) <= (perSource || 4));
+}
+function storyClips(ed) {
+  return ed.top.flatMap(t => t.videos.filter(v => !v.short).slice(0, 2).map(v => ({ ...v, about: { ...t.stories[0], outlets: t.outlets } })));
+}
+function mainClips(ed, clips) {
+  const seen = new Set();
+  return [...storyClips(ed).slice(0, 10), ...hottest(clips.filter(v => !v.short && !v.lang))].filter(v => !seen.has(v.id) && seen.add(v.id));
+}
+function liveCard(channel, list) {
+  const name = [el("em", {}, "Live"), el("b", {}, channel.source),
+    el("span", {}, country(channel.country).name + (channel.lang ? ", " + LANGS[channel.lang] : "") + (channel.here ? "" : ". Opens YouTube"))];
+  return channel.here ? el("button", { type: "button", class: "tv", onclick: () => play(list, list.findIndex(c => c.channel === channel.channel)) }, name)
+    : el("a", { class: "tv", href: "https://www.youtube.com/channel/" + channel.channel + "/live", target: "_blank", rel: "noopener" }, name);
+}
+function liveWall(channels) {
+  const list = channels.filter(c => c.here).map(c => ({ ...c, title: c.source + " live" }));
+  return el("div", { class: "tvs" }, [...channels].sort((a, b) => Boolean(b.here) - Boolean(a.here)).map(c => liveCard(c, list)));
+}
 
 // ---------- hazards ----------
 const severity = h => h.magnitude || (({ red: 8, orange: 6.2 })[h.level] || 4.7) - (h.kind === "Drought" ? 1 : 0);
@@ -283,22 +345,27 @@ async function editionPage(code, isHome) {
   const parts = [];
   const first = lead.stories[0];
   const others = lead.stories.filter(s => s.source !== first.source);
-  const clip = lead.videos.length ? ed.clips.find(v => v.id === lead.videos[0]) : null;
+  const clip = lead.videos[0];
   parts.push(isHome ? el("h1", { class: "hide" }, "Top stories, " + c.name)
-    : el("div", { class: "title" }, el("h1", {}, c.name), el("p", {}, c.stories + " stories from " + c.sources.length + " outlets in the last two days"),
+    : el("div", { class: "title" }, el("h1", {}, c.name), el("p", {}, c.stories + " stories from " + c.sources.length + " outlets in the last two days" + (world ? "" : ". It is " + clockIn(c) + ".")),
       code === home() ? null : el("button", { type: "button", class: "more", onclick: () => choose(code) }, "Make this my edition")));
   parts.push(el("section", { class: "hero", "aria-label": "Top stories" },
     el("div", { class: "lead" }, photo(first, true), headline(first, "h2"),
       first.summary ? el("p", { class: "summary" }, first.summary) : null, byline(first, lead, code),
       others.length ? el("ul", { class: "others" }, others.slice(0, 5).map(s => el("li", {}, el("b", {}, s.source),
         el("a", { href: safe(s.url), target: "_blank", rel: "noopener" }, s.title)))) : null,
-      clip ? el("button", { type: "button", class: "watch", onclick: () => play([clip], 0) }, "Watch: " + clip.title) : null),
+      clip ? el("button", { type: "button", class: "watch", onclick: () => play(lead.videos.map(v => ({ ...v, about: { ...first, outlets: lead.outlets } })), 0) }, "Watch: " + clip.title) : null),
     el("div", { class: "side" }, side.map(t => topicCard(t, code, { size: "row" })),
       side.length < 5 ? fill.splice(0, 5 - side.length).map(i => story(i, { size: "row" })) : null)));
   while (grid.length < 8 && fill.length) grid.push({ stories: [fill.shift()], outlets: 1 });
   parts.push(el("div", { class: "grid four" }, grid.map(t => topicCard(t, code))));
-  const tall = ed.clips.filter(v => v.short && v.section !== "hindi"), wide = ed.clips.filter(v => !v.short && v.section !== "hindi");
-  parts.push(clipRail("Clips", "#/clips/" + code, (tall.length > 5 ? tall : [...tall, ...wide]).slice(0, 14)));
+  const videos = mainClips(ed, ed.clips), shorts = hottest(ed.clips.filter(v => v.short && !v.lang), 3).slice(0, 14);
+  if (videos.length) {
+    const stage = el("div");
+    showClip(stage, videos, 0, false);
+    parts.push(block("clips", head("Watch", "#/clips/" + code, "All clips and live TV"), stage));
+  }
+  parts.push(clipRail("Shorts", "#/clips/" + code + "/shorts", shorts, "All shorts"));
   if (ed.business.length > 4) parts.push(businessBlock(ed, ed.business, world ? "Business" : "Business in " + c.name, "#/business/" + code));
   const prices = quotes(ed.symbols);
   if (prices.length && !world) parts.push(block("local", priceTable("Markets: " + c.name, prices)));
@@ -363,23 +430,54 @@ async function govPage(code) {
     clipRail("Official video", null, clips, clips.length + " clips"),
     press.length ? block("press", head("Policy in the press"), el("div", { class: "grid four" }, press.slice(0, 12).map(i => story(i)))) : null);
 }
-async function clipsPage(code) {
-  const turn = visit, all = (await live("clips")).clips;
+async function clipsPage(place, tab) {
+  const turn = visit, all = place === "ALL", code = all ? "XX" : country(place).code;
+  const [own, world, ed] = await Promise.all([live(all ? "clips" : "clips-" + code), live("clips-XX"), live("edition-" + code)]);
   if (turn !== visit) return;
-  let where = code, kind = "short", section = "";
-  const box = el("div", { class: "wall" });
-  const draw = () => {
-    const list = all.filter(v => (!where || v.country === where) && (kind === "short") === !!v.short && (!section || v.section === section));
-    box.className = "wall " + kind;
-    box.replaceChildren(...(list.length ? list.slice(0, 80).map(v => clipCard(v, list))
-      : [el("p", { class: "note" }, "No clips match. Try Full videos, or choose All countries.")]));
+  const name = all ? "all countries" : country(code).name;
+  const clips = own.clips.length > 8 ? own.clips : [...own.clips, ...world.clips];
+  const english = clips.filter(v => !v.lang), wide = english.filter(v => !v.short);
+  const langs = [...new Set(clips.map(v => v.lang).filter(Boolean))];
+  const depth = [...wide.filter(v => v.section === "depth"), ...hottest(wide.filter(v => v.section !== "depth" && DEPTH.test(v.title)), 3),
+    ...(code === "XX" ? [] : world.clips.filter(v => v.section === "depth" && !v.short))];
+  const channels = all ? own.live : [...own.live, ...(code === "XX" ? [] : world.live)];
+  const box = el("div", { class: "tabbox" });
+  const wall = (list, kind, none) => el("div", { class: "wall " + (kind || "") }, list.length ? list.slice(0, 60).map(v => clipCard(v, list, !v.short))
+    : el("p", { class: "note" }, none || "No clips here yet. Choose another tab or country."));
+  const tabs = {
+    stories: ["Top stories", () => {
+      const told = ed.top.filter(t => t.videos.length).slice(0, 9);
+      return told.length ? told.map(t => {
+        const first = t.stories[0], list = t.videos.map(v => ({ ...v, about: { ...first, outlets: t.outlets } }));
+        list.sort((a, b) => Boolean(a.short) - Boolean(b.short));
+        return block("told", el("div", {}, headline(first, "h3"), first.summary ? el("p", { class: "summary" }, first.summary) : null, byline(first, t, code)),
+          el("div", { class: "wall three-up" }, list.filter(v => !v.short).concat(list.filter(v => v.short)).slice(0, 3).map(v => clipCard(v, list))));
+      }) : wall(wide);
+    }],
+    live: ["Live TV", () => [el("p", { class: "lead-in" }, "Round-the-clock news channels. Some broadcasters only allow their stream on YouTube, so those open there."), liveWall(channels)]],
+    full: ["Full videos", () => wall(hottest(wide, 8))],
+    depth: ["In depth", () => wall(depth)],
+    local: ["Local languages", () => {
+      const inner = el("div"), draw = lang => inner.replaceChildren(wall(hottest(clips.filter(v => v.lang === lang && !v.short), 8)),
+        clipRail("Shorts", null, clips.filter(v => v.lang === lang && v.short).slice(0, 20), LANGS[lang]) || "");
+      draw(langs[0]);
+      return [chips(langs.map(l => [l, LANGS[l] || l]), langs[0], draw), inner];
+    }],
+    business: ["Business", () => wall(hottest(wide.filter(v => v.section === "business"), 8))],
+    gov: ["Gov", () => wall(wide.filter(v => v.section === "gov"))],
+    shorts: ["Shorts", () => wall(hottest(english.filter(v => v.short), 8), "short")]
   };
-  if (!all.some(v => v.country === where && v.short)) where = "";
-  draw();
-  show("Clips", el("div", { class: "title" }, el("h1", {}, "Clips"), countrySelect(where, v => { where = v; draw(); }, "All countries"),
-    el("p", {}, "Short videos from broadcasters' official channels. Press the arrow keys or Next to keep watching.")),
-    el("div", { class: "filters" }, chips([["short", "Shorts"], ["full", "Full videos"]], "short", v => { kind = v; draw(); }),
-      chips([["", "Everything"], ["business", "Business"], ["gov", "Gov"], ["national", "News"], ["sport", "Sport"], ["hindi", "Hindi"]], "", v => { section = v; draw(); })), box);
+  if (!langs.length) delete tabs.local;
+  if (!channels.length) delete tabs.live;
+  const draw = key => box.replaceChildren(...[tabs[key][1]()].flat());
+  const open = tabs[tab] ? tab : "stories";
+  draw(open);
+  const stage = el("div"), list = mainClips(ed, clips);
+  if (list.length) showClip(stage, list, 0, false);
+  show("Clips: " + name, el("div", { class: "title" }, el("h1", {}, "Clips"),
+    countrySelect(all ? "" : code, v => location.hash = "#/clips/" + (v || "ALL"), "All countries"),
+    el("p", {}, "The news on video, from broadcasters\u2019 own channels, with the written story beside it.")), stage,
+    chips(Object.entries(tabs).map(([k, v]) => [k, v[0]]), open, draw), box);
 }
 async function sectionPage(name) {
   const turn = visit, data = await live("section-" + name);
@@ -400,15 +498,14 @@ function countriesPage() {
     regions.map(r => block("region", head(r), el("div", { class: "grid four" }, meta.countries.filter(c => c.region === r).map(c =>
       el("article", { class: "place" }, el("h3", {}, el("a", { href: "#/country/" + c.code }, c.name)),
         c.lead ? headline(c.lead, "h4") : null, el("p", { class: "byline" }, c.lead ? el("b", {}, c.lead.source) : null,
-          c.stories + " stories, " + c.clips + " clips")))))));
+          c.stories + " stories, " + c.clips + " clips"), el("p", { class: "byline" }, clockIn(c))))))));
 }
 async function topicPage(code, id) {
   const turn = visit, ed = await live("edition-" + country(code).code), extra = await Promise.all(["world", "business", "science", "people", "sport", "nature"].map(n => live("section-" + n)));
-  const clips = (await live("clips")).clips;
   if (turn !== visit) return;
   const topic = [...ed.top, ...extra.flatMap(s => s.top)].find(t => t.stories.some(s => s.id === id));
   if (!topic) return show("Story", el("p", { class: "note" }, "This story has left the current edition. Search for it, or look in the Archive."));
-  const first = topic.stories[0], videos = topic.videos.map(v => clips.find(x => x.id === v)).filter(Boolean);
+  const first = topic.stories[0], videos = topic.videos.map(v => ({ ...v, about: { ...first, outlets: topic.outlets } }));
   show(first.title, el("div", { class: "title topic" }, el("h1", {}, first.title),
     el("p", {}, topic.reports + " reports from " + topic.outlets + " outlets in the last two days")),
     el("div", { class: "aside" }, el("div", {}, story(first, { size: "wide", summary: true, eager: true }),
@@ -594,7 +691,7 @@ function route() {
   if (page !== "search") $("search").q.value = "";
   const code = one ? country(one).code : home();
   const pages = { "": () => editionPage(home(), true), country: () => editionPage(code, false), business: () => businessPage(code),
-    markets: marketsPage, gov: () => govPage(code), clips: () => clipsPage(code), countries: countriesPage, topic: () => topicPage(one, two),
+    markets: marketsPage, gov: () => govPage(code), clips: () => clipsPage(one || home(), two), countries: countriesPage, topic: () => topicPage(one, two),
     search: () => searchPage(one.trim()), archive: () => archivePage(one), saved: savedPage, about: aboutPage };
   const run = pages[page] || (TITLES[page] ? () => sectionPage(page) : pages[""]);
   Promise.resolve().then(run).catch(failed);

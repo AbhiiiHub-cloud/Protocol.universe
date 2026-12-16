@@ -97,8 +97,7 @@ def collect(now):
                 problems.append({"source": feed["source"] + " video", "country": feed["country"],
                                  "section": "clips", "error": error})
             for video in found:
-                videos[video["id"]] = dict(video, published=videos.get(
-                    video["id"], video)["published"])
+                videos[video["id"]] = video
         alerts = []
         for name, job in hazards:
             try:
@@ -165,7 +164,7 @@ def for_country(topic, code):
 
 def find_topics(stories, videos, countries, now):
     """Events ranked by how many separate outlets report them."""
-    pool = stories + [dict(v, summary="", video=True) for v in videos]
+    pool = stories + [dict(v, video=True) for v in videos]
     key_to_code = {c["key"]: c["code"] for c in countries}
     found = []
     for numbers, centre in topics.group(pool):
@@ -198,7 +197,9 @@ def find_topics(stories, videos, countries, now):
             "score": round(score, 2), "section": section, "outlets": len(outlets),
             "reports": len(numbers), "stories": (order + rest)[:16],
             "best": best_at_home(pool, clear),
-            "videos": [pool[i]["id"] for i in numbers if pool[i].get("video")][:4],
+            "videos": [slim(v) for v in spread(sorted(
+                (pool[i] for i in numbers if pool[i].get("video")),
+                key=lambda v: (bool(v.get("short")), -v.get("views", 0))), 8, 2)],
             "near": {c: round(min(1, v), 2) for c, v in near.items()}})
     return sorted(found, key=lambda t: -t["score"])
 
@@ -231,6 +232,7 @@ def edition(country, all_topics, stories, gov, hindi, videos):
         "gov": [slim(s) for s in spread([s for s in gov if home or s["country"] == code], 60, 20)],
         "hindi": [slim(s) for s in hindi[:40]] if code == "IN" else [],
         "clips": [slim(v) for v in spread([v for v in videos if v["country"] == code
+                                           and not v.get("lang")
                                            and v["section"] != "gov"], 90, 10)
                   + spread([v for v in videos if v["country"] == code
                             and v["section"] == "gov"], 16, 8)],
@@ -265,6 +267,8 @@ def save_archive(stories, videos, quotes, now):
         for story in saved["items"]:
             story.pop("image", None)
             story.pop("summary", None)
+        for video in saved.get("videos", []):
+            video.pop("summary", None)
         f.write_json(old, dict(trimmed=True, **saved))
     index = []
     for path in sorted(f.ARCHIVE.glob("20*.json"), reverse=True):
@@ -301,7 +305,8 @@ def main():
             and now - s["published"] < RECENT]
     clips = sorted((v for v in videos.values() if now - v["published"] < 3 * 24 * HOUR),
                    key=lambda v: -v["published"])
-    english = [v for v in clips if v["section"] != "hindi" and now - v["published"] < RECENT]
+    english = [v for v in clips if not v.get("lang") and v["section"] != "hindi"
+               and now - v["published"] < RECENT]
     countries = f.load_countries()
     events = find_topics(news, english, countries, now)
 
@@ -330,7 +335,26 @@ def main():
                 or any("disaster" in s.get("tags", []) for s in t["stories"][:1])][:16],
         "items": [slim(s) for s in news if s["section"] == "nature"
                   or "disaster" in s.get("tags", [])][:200]})
-    f.write_json(LIVE / "clips.json", {"clips": [slim(v) for v in spread(clips, 700, 14)]})
+    # Tie every clip to the written story it belongs to.
+    about = {v["id"]: t for t in reversed(events) for v in t["videos"]}
+    for clip in clips:
+        topic = about.get(clip["id"])
+        if topic:
+            first = for_country(topic, clip["country"])["stories"][0]
+            clip["about"] = {k: first.get(k) for k in ("id", "title", "summary", "source", "url")}
+            clip["about"]["outlets"] = topic["outlets"]
+    streams = f.load_live()
+    for country in everywhere:
+        code = country["code"]
+        mine = [v for v in clips if v["country"] == code]
+        pick = spread([v for v in mine if not v.get("lang")], 420, 24)
+        pick += spread([v for v in mine if v.get("lang")], 420, 12)
+        f.write_json(LIVE / ("clips-%s.json" % code), {
+            "clips": [slim(v) for v in pick],
+            "live": [slim(v) for v in streams if v["country"] == code]})
+    f.write_json(LIVE / "clips.json", {
+        "clips": [slim(v) for v in spread([v for v in clips if not v.get("lang")], 600, 8)],
+        "live": [slim(v) for v in streams if v["here"]]})
     f.write_json(LIVE / "search.json", {"rows": [
         [s["title"], s["source"], s["url"], s["published"], s["country"], s["section"],
          f.clean(s.get("summary") or "", 130)] for s in unique] + [
